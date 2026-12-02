@@ -1,21 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute, RouterLink } from '@angular/router';
-
-interface Alumno {
-  matricula: string;
-  apellidoPaterno: string;
-  apellidoMaterno: string;
-  nombres: string;
-  telefonoEmergencia: string;
-  escuela: string;
-  nivel: string;
-  vigencia: string;
-  foto: string | null;
-  status: 'Activo' | 'Pendiente' | 'Baja';
-  fechaBaja?: string;
-  motivoBaja?: string;
-}
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Alumno, CreateAlumno } from '../../models/alumno';
+import { Escuela } from '../../models/escuela';
+import { Nivel } from '../../models/nivel';
+import { AlumnoService } from '../../services/alumno.service';
+import { EscuelaService } from '../../services/escuela.service';
+import { NivelService } from '../../services/nivel.service';
 
 @Component({
   selector: 'app-editaralumno',
@@ -24,112 +16,167 @@ interface Alumno {
   styleUrl: './editaralumno.css',
 })
 export class EditarAlumno implements OnInit {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly alumnoService = inject(AlumnoService);
+  private readonly escuelaService = inject(EscuelaService);
+  private readonly nivelService = inject(NivelService);
 
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
+  alumnoId: number | null = null;
+  nuevo: CreateAlumno | null = null;
+  escuelas: Escuela[] = [];
+  niveles: Nivel[] = [];
+  guardando = false;
+  guardandoCatalogo = false;
+  error = '';
+  fotoVistaPrevia = '';
+  mostrarNuevaEscuela = false;
+  nuevaEscuela = { nombre: '', direccion: '' };
 
-  alumnos: Alumno[] = [];
-
-  nuevo: Alumno | null = null;
-
-  escuelas = [
-    'Ives',
-    'Matri',
-  ];
-
-  niveles = [
-    'Maestría en Pedagogía',
-    'Licenciatura en Contaduría Pública',
-    'Licenciatura en Psicología',
-  ];
-
-  ngOnInit() {
-
-    // Recuperar alumnos guardados
-    const guardado = localStorage.getItem('alumnos');
-
-    this.alumnos = guardado ? JSON.parse(guardado) : [];
-
-    // Obtener la matrícula de la URL
+  ngOnInit(): void {
     const matricula = this.route.snapshot.paramMap.get('matricula');
-
-    // Buscar al alumno correspondiente
-    const alumno = this.alumnos.find(
-      a => a.matricula === matricula
-    );
-
-    if (!alumno) {
-      alert('No se encontró el alumno');
-      this.router.navigate(['/inicio']);
+    if (!matricula) {
+      this.error = 'No se indicó la matrícula del alumno.';
       return;
     }
 
-    // Copiar los datos para editarlos
-    this.nuevo = { ...alumno };
+    this.alumnoService.getAll().subscribe({
+      next: alumnos => {
+        const alumno = alumnos.find(item => item.matricula === matricula);
+        if (!alumno) {
+          this.error = 'No se encontró el alumno.';
+          return;
+        }
+        this.cargarAlumno(alumno);
+      },
+      error: () => this.error = 'No se pudo cargar el alumno.'
+    });
+
+    this.escuelaService.getAll().subscribe({
+      next: escuelas => this.escuelas = escuelas,
+      error: () => this.error = 'No se pudieron cargar las escuelas.'
+    });
+    this.nivelService.getAll().subscribe({
+      next: niveles => this.niveles = niveles,
+      error: () => this.error = 'No se pudieron cargar los niveles.'
+    });
   }
 
-  guardar() {
+  private cargarAlumno(alumno: Alumno): void {
+    this.alumnoId = alumno.id_alumno;
+    this.nuevo = {
+      fotografia: alumno.fotografia.startsWith('data:') ? '' : alumno.fotografia.slice(0, 50),
+      nombre: alumno.nombre,
+      apellido_paterno: alumno.apellido_paterno,
+      apellido_materno: alumno.apellido_materno,
+      matricula: alumno.matricula,
+      numero_emergencia: alumno.numero_emergencia,
+      id_escuela: alumno.id_escuela,
+      id_nivel: alumno.id_nivel
+    };
+    this.fotoVistaPrevia = alumno.fotografia.startsWith('data:') ? alumno.fotografia : '';
+  }
 
-    if (!this.nuevo) return;
-
+  guardar(): void {
+    if (!this.nuevo || this.alumnoId === null) return;
+    const idEscuela = Number(this.nuevo.id_escuela);
+    const idNivel = Number(this.nuevo.id_nivel);
     if (
-      !this.nuevo.matricula ||
-      !this.nuevo.nombres ||
-      !this.nuevo.apellidoPaterno
+      !this.nuevo.nombre.trim() ||
+      !this.nuevo.apellido_paterno.trim() ||
+      !this.nuevo.numero_emergencia.trim() ||
+      !Number.isFinite(idEscuela) || idEscuela <= 0 ||
+      !Number.isFinite(idNivel) || idNivel <= 0
     ) {
-      alert('Completa los campos obligatorios');
+      this.error = 'Completa los campos obligatorios.';
       return;
     }
 
-    // Buscar la posición del alumno que estamos editando
-    const indice = this.alumnos.findIndex(
-      a => a.matricula === this.nuevo!.matricula
-    );
-
-    if (indice === -1) {
-      alert('No se encontró el alumno');
-      return;
-    }
-
-    // Actualizar los datos del alumno
-    this.alumnos[indice] = { ...this.nuevo };
-
-    // Guardar los cambios
-    localStorage.setItem('alumnos', JSON.stringify(this.alumnos));
-
-    alert('Alumno actualizado correctamente');
-
-    // Regresar a gestión de credenciales
-    this.router.navigate(['/inicio']);
+    this.guardando = true;
+    this.error = '';
+    const alumno: CreateAlumno = {
+      ...this.nuevo,
+      fotografia: this.nuevo.fotografia.startsWith('data:')
+        ? ''
+        : this.nuevo.fotografia.slice(0, 50),
+      id_escuela: idEscuela,
+      id_nivel: idNivel
+    };
+    this.alumnoService.update(this.alumnoId, alumno).subscribe({
+      next: () => this.router.navigate(['/inicio']),
+      error: err => {
+        this.error = this.mensajeError(err, 'No se pudieron guardar los cambios.');
+        this.guardando = false;
+      }
+    });
   }
 
-  seleccionarFoto(event: Event) {
+  crearEscuela(): void {
+    const nombre = this.nuevaEscuela.nombre.trim();
+    const direccion = this.nuevaEscuela.direccion.trim();
+    if (!nombre || !direccion) {
+      this.error = 'Indica el nombre y la dirección de la escuela.';
+      return;
+    }
 
+    this.guardandoCatalogo = true;
+    this.error = '';
+    this.escuelaService.create({ nombre, direccion }).subscribe({
+      next: escuela => {
+        this.nuevo!.id_escuela = Number(escuela.id_escuela);
+        this.escuelas = [...this.escuelas.filter(item => item.id_escuela !== escuela.id_escuela), escuela];
+        this.nuevaEscuela = { nombre: '', direccion: '' };
+        this.mostrarNuevaEscuela = false;
+        this.escuelaService.getAll().subscribe({
+          next: escuelas => {
+            this.escuelas = escuelas;
+            if (this.nuevo) this.nuevo.id_escuela = Number(escuela.id_escuela);
+          },
+          error: err => this.error = this.mensajeError(err, 'La escuela se creó, pero no se pudo actualizar la lista.')
+        });
+        this.guardandoCatalogo = false;
+      },
+      error: err => {
+        this.error = this.mensajeError(err, 'No se pudo crear la escuela.');
+        this.guardandoCatalogo = false;
+      }
+    });
+  }
+
+  private mensajeError(error: HttpErrorResponse, mensaje: string): string {
+    const detalle = typeof error.error === 'string'
+      ? error.error
+      : error.error?.message ?? JSON.stringify(error.error);
+    return detalle && detalle !== '{}' && detalle !== 'null'
+      ? `${mensaje} Detalle: ${detalle}`
+      : mensaje;
+  }
+
+  seleccionarFoto(event: Event): void {
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.[0];
-
     if (!archivo || !this.nuevo) return;
 
     if (!['image/jpeg', 'image/png'].includes(archivo.type)) {
-      alert('Solo se permiten imágenes JPG y PNG');
+      this.error = 'Solo se permiten imágenes JPG y PNG.';
+      input.value = '';
       return;
     }
 
     const lector = new FileReader();
-
     lector.onload = () => {
       if (this.nuevo) {
-        this.nuevo.foto = lector.result as string;
+        this.nuevo.fotografia = archivo.name.slice(0, 50);
+        this.fotoVistaPrevia = typeof lector.result === 'string' ? lector.result : '';
       }
     };
-
+    lector.onerror = () => this.error = 'No se pudo leer la fotografía seleccionada.';
     lector.readAsDataURL(archivo);
     input.value = '';
   }
 
-  quitarFoto() {
-    if (this.nuevo) {
-      this.nuevo.foto = null;
-    }
+  quitarFoto(): void {
+    if (this.nuevo) this.nuevo.fotografia = '';
+    this.fotoVistaPrevia = '';
   }
 }

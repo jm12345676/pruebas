@@ -1,13 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-
-export interface RegistroBitacora {
-  id: number;
-  fechaHora: string;
-  usuario: string;
-  matricula: string;
-  nombreCompleto: string;
-}
+import { forkJoin } from 'rxjs';
+import { Bitacora } from '../../models/bitacora';
+import { BitacoraService } from '../../services/bitacora.service';
 
 @Component({
   selector: 'app-bitacora',
@@ -16,29 +11,50 @@ export interface RegistroBitacora {
   templateUrl: './bitacora.html',
   styleUrl: './bitacora.css'
 })
-export class BitacoraComponent {
+export class BitacoraComponent implements OnInit {
+  private readonly bitacoraService = inject(BitacoraService);
 
-  registros = signal<RegistroBitacora[]>([
-    { id: 1, fechaHora: '13/5/26 5:30', usuario: 'Brandon', matricula: '12345', nombreCompleto: 'HERNÁNDEZ GARCÍA SOFÍA' },
-  ]);
-
-  filtro = signal('');
+  registros = signal<Bitacora[]>([]);
   mostrarConfirmacion = signal(false);
+  error = signal('');
 
-  alBuscar(event: Event): void {
-    this.filtro.set((event.target as HTMLInputElement).value);
+  ngOnInit(): void {
+    this.cargarRegistros();
+  }
+
+  private cargarRegistros(): void {
+    this.bitacoraService.getAll().subscribe({
+      next: registros => this.registros.set(registros),
+      error: () => this.error.set('No se pudo cargar la bitácora.')
+    });
   }
 
   borrarRegistro(id: number): void {
-    this.registros.update(actuales => actuales.filter(reg => reg.id !== id));
+    this.error.set('');
+    this.bitacoraService.delete(id).subscribe({
+      next: () => this.registros.update(items => items.filter(item => item.id_consulta !== id)),
+      error: () => this.error.set('No se pudo eliminar el registro.')
+    });
   }
 
   toggleConfirmacion(): void {
-    this.mostrarConfirmacion.update(v => !v);
+    this.mostrarConfirmacion.update(value => !value);
   }
 
   borrarTodos(): void {
-    this.registros.set([]);
-    this.mostrarConfirmacion.set(false);
+    const registros = this.registros();
+    if (registros.length === 0) {
+      this.mostrarConfirmacion.set(false);
+      return;
+    }
+
+    this.error.set('');
+    forkJoin(registros.map(registro => this.bitacoraService.delete(registro.id_consulta))).subscribe({
+      next: () => {
+        this.registros.set([]);
+        this.mostrarConfirmacion.set(false);
+      },
+      error: () => this.error.set('No se pudieron eliminar todos los registros.')
+    });
   }
 }

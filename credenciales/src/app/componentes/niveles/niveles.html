@@ -44,14 +44,13 @@
           <th class="col-nombre">Nombre</th>
           <th class="col-abrev">Abreviatura</th>
           <th class="col-rvoe">RVOE</th>
-          <th class="col-tipo">Tipo RVOE</th>
           <th class="col-acciones">Acciones</th>
         </tr>
       </thead>
 
       <tbody>
 
-        @for (n of niveles; track $index) {
+        @for (n of niveles; track n.id_nivel) {
 
           <tr>
 
@@ -62,8 +61,6 @@
             </td>
 
             <td>{{ n.rvoe }}</td>
-
-            <td>{{ n.tipoRvoe }}</td>
 
             <td>
 
@@ -80,6 +77,10 @@
 
               </button>
 
+              <button type="button" class="btn-editar" title="Eliminar nivel" (click)="eliminar(n)">
+                Eliminar
+              </button>
+
             </td>
 
           </tr>
@@ -87,7 +88,7 @@
         } @empty {
 
           <tr>
-            <td colspan="5" class="vacio">
+            <td colspan="4" class="vacio">
               No hay niveles registrados
             </td>
           </tr>
@@ -99,6 +100,10 @@
     </table>
 
   </section>
+
+  @if (error && !mostrarModalAgregar) {
+    <p role="alert">{{ error }}</p>
+  }
 
 
   <!-- MODAL PARA CREAR NIVEL -->
@@ -129,12 +134,10 @@
               <input id="RVOE" type="text" [(ngModel)]="nuevoNivel.rvoe">
             </div>
 
-            <div class="campo">
-              <label for="tipoRvoe">Tipo de RVOE</label>
-              <input id="tipoRvoe" type="text" [(ngModel)]="nuevoNivel.tipoRvoe">
-            </div>
-
           </div>
+          @if (error) {
+            <p role="alert">{{ error }}</p>
+          }
         </div>
 
         <div class="modal-footer">

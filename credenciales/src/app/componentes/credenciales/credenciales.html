@@ -1,5 +1,8 @@
 <div class="contenedor-principal">
   <a routerLink="/inicio" class="btn-regresar no-print">&#8592; Regresar</a>
+  @if (error()) {
+    <p class="no-print" role="alert">{{ error() }}</p>
+  }
 
   <main class="seccion-previa">
     <div #areaImpresion class="credenciales-grid" [class.modo-horizontal]="orientacion() === 'HORIZONTAL'">
@@ -183,7 +186,8 @@
       <section class="panel-formatos">
         <p class="titulo-formatos">Nueva vigencia (Ej. AGO 2028)</p>
         <div class="fila-input-vigencia">
-          <input #inputVigencia type="text" class="input-vigencia" [value]="alumno().vigencia" (keyup.enter)="actualizarVigencia(inputVigencia.value)">
+          <input #inputVigencia type="text" class="input-vigencia" [value]="alumno().vigencia"
+                 (keyup.enter)="actualizarVigencia(inputVigencia.value)">
           <button type="button" class="btn-aplicar-vigencia" (click)="actualizarVigencia(inputVigencia.value)">OK</button>
         </div>
       </section>

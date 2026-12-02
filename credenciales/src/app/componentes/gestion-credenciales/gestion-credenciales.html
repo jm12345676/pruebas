@@ -50,18 +50,6 @@
   </header>
 
 
-  <!-- FILTRO POR ESTATUS -->
-  <div class="filtros-status">
-    @for (s of estados; track s) {
-      <button type="button" class="chip" [class.chip-activo]="filtroStatus === s" (click)="filtroStatus = s">
-        {{ s }}
-        @if (s === 'Baja') {
-        }
-      </button>
-    }
-  </div>
-
-
   <!-- TABLA -->
   <section class="tabla-simple vidrio">
 
@@ -72,14 +60,13 @@
           <th class="col-matricula">Matricula</th>
           <th class="col-nombre">Nombre</th>
           <th class="col-nivel">Nivel</th>
-          <th class="col-estatus">Estatus</th>
           <th class="col-acciones">Acciones</th>
         </tr>
       </thead>
 
       <tbody>
 
-        @for (a of alumnosFiltrados; track a.matricula) {
+        @for (a of alumnosFiltrados; track a.id_alumno) {
 
           <tr>
 
@@ -87,28 +74,19 @@
 
             <td>{{ nombreCompleto(a) }}</td>
 
-            <td>{{ a.nivel }}</td>
-
-            <td>
-              <span [class]="'badge ' + claseBadge(a.status)"
-                    [title]="a.motivoBaja ? a.motivoBaja + ' (' + a.fechaBaja + ')' : ''">
-                {{ a.status }}
-              </span>
-            </td>
+            <td>{{ a.nombre_nivel || a.id_nivel }}</td>
 
             <td>
 
               <div class="botones-fila">
 
-                <!-- VER DETALLE -->
-                <button class="btn-icono" title="Ver detalle" (click)="VerDetalle(a)">
+                  <button class="btn-icono" title="Ver detalle" (click)="verDetalle(a)">
                   <svg viewBox="0 0 24 24" class="icono">
                     <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
                     <circle cx="12" cy="12" r="3"/>
                   </svg>
                 </button>
 
-              <!-- EDITAR -->
                 <button
                   class="btn-icono"
                   title="Editar alumno"
@@ -121,23 +99,13 @@
 
                 </button>
 
-                <!-- BAJA / REACTIVAR -->
-                @if (a.status === 'Baja') {
-                  <button class="btn-icono" title="Reactivar alumno" (click)="reactivar(a)">
+                <button class="btn-icono" title="Eliminar alumno" (click)="eliminar(a)">
                     <svg viewBox="0 0 24 24" class="icono">
-                      <polyline points="1,4 1,10 7,10"/>
-                      <path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>
+                      <line x1="4" y1="7" x2="20" y2="7"/>
+                      <path d="M6 7l1 13h10l1-13"/>
+                      <path d="M9 7V4h6v3"/>
                     </svg>
-                  </button>
-                } @else {
-                  <button class="btn-icono" title="Dar de baja" (click)="abrirBaja(a)">
-                    <svg viewBox="0 0 24 24" class="icono">
-                      <circle cx="9" cy="8" r="4"/>
-                      <path d="M2 21c0-4 3-6 7-6s7 2 7 6"/>
-                      <line x1="17" y1="9" x2="23" y2="9"/>
-                    </svg>
-                  </button>
-                }
+                </button>
 
               </div>
 
@@ -148,7 +116,7 @@
         } @empty {
 
           <tr>
-            <td colspan="5" class="vacio">
+            <td colspan="4" class="vacio">
               No hay alumnos registrados
             </td>
           </tr>
@@ -161,32 +129,11 @@
 
   </section>
 
-
-  <!-- MODAL: DAR DE BAJA -->
-  @if (alumnoBaja) {
-    <div class="modal-overlay" (click)="cerrarBaja()">
-      <div class="modal-baja" (click)="$event.stopPropagation()">
-
-        <h2>Dar de baja</h2>
-        <p class="modal-sub">{{ nombreCompleto(alumnoBaja) }} · {{ alumnoBaja.matricula }}</p>
-
-        <div class="campo">
-          <label for="motivo">Motivo de la baja</label>
-          <select id="motivo" [(ngModel)]="motivoBaja">
-            <option value="" disabled>Seleccione un motivo</option>
-            @for (m of motivos; track m) {
-              <option [value]="m">{{ m }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="modal-pie">
-          <button type="button" class="btn-cancelar" (click)="cerrarBaja()">Cancelar</button>
-          <button type="button" class="btn-peligro" [disabled]="!motivoBaja" (click)="confirmarBaja()">Confirmar baja</button>
-        </div>
-
-      </div>
-    </div>
+  @if (cargando) {
+    <p>Cargando alumnos...</p>
+  }
+  @if (error) {
+    <p role="alert">{{ error }}</p>
   }
 
 </div>

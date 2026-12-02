@@ -32,24 +32,20 @@
     <table class="tabla">
       <thead>
         <tr>
-          <th class="th-fecha">Fecha y hora</th>
-          <th class="th-usuario">Usuario</th>
-          <th class="th-matricula">Matrícula</th>
-          <th class="th-nombre">Nombre completo</th>
+          <th class="th-fecha">Fecha</th>
+          <th class="th-nombre">Alumno</th>
           <th class="th-acciones col-centro">Acciones</th>
         </tr>
       </thead>
 
 <tbody>
-        @for (item of registros(); track item.id) {
+        @for (item of registros(); track item.id_consulta) {
           <tr>
-            <td>{{ item.fechaHora }}</td>
-            <td>{{ item.usuario }}</td>
-            <td>{{ item.matricula }}</td>
-            <td>{{ item.nombreCompleto }}</td>
+            <td>{{ item.fecha }}</td>
+            <td>{{ item.nombre_alumno || item.id_alumno }}</td>
             <td class="col-centro">
               <button class="btn-borrar-item btn-animado" title="Borrar registro"
-                      (click)="borrarRegistro(item.id)">
+                      (click)="borrarRegistro(item.id_consulta)">
                 <svg class="icono" viewBox="0 0 24 24">
                   <line x1="4" y1="7" x2="20" y2="7"/>
                   <path d="M6 7l1 13h10l1-13"/>
@@ -60,12 +56,16 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="5" class="sin-registros">No hay registros en la bitácora</td>
+            <td colspan="3" class="sin-registros">No hay registros en la bitácora</td>
           </tr>
         }
       </tbody>
     </table>
   </main>
+
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
 
   <!-- MODAL DE CONFIRMACIÓN -->
   @if (mostrarConfirmacion()) {

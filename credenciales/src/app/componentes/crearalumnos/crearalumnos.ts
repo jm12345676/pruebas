@@ -1,19 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-
-interface Alumno {
-  matricula: string;
-  apellidoPaterno: string;
-  apellidoMaterno: string;
-  nombres: string;
-  telefonoEmergencia: string;
-  escuela: string;
-  nivel: string;
-  vigencia: string;
-  foto: string | null;
-  status: 'Activo' | 'Pendiente' | 'Baja';
-}
+import { AlumnoService } from '../../services/alumno.service';
+import { EscuelaService } from '../../services/escuela.service';
+import { NivelService } from '../../services/nivel.service';
+import { CreateAlumno } from '../../models/alumno';
+import { Escuela } from '../../models/escuela';
+import { Nivel } from '../../models/nivel';
 
 @Component({
   selector: 'app-crearalumnos',
@@ -21,74 +15,169 @@ interface Alumno {
   templateUrl: './crearalumnos.html',
   styleUrl: './crearalumnos.css',
 })
-export class CrearAlumno {
-  private router = inject(Router);
+export class CrearAlumno implements OnInit {
+  private readonly router = inject(Router);
+  private readonly alumnoService = inject(AlumnoService);
+  private readonly escuelaService = inject(EscuelaService);
+  private readonly nivelService = inject(NivelService);
 
-  escuelas = [
-    'Ives',
-    'Matri',
-  ];
-
-  niveles = [
-    'Maestría en Pedagogía',
-    'Licenciatura en Contaduría Pública',
-    'Licenciatura en Psicología',
-  ];
-
+  escuelas: Escuela[] = [];
+  niveles: Nivel[] = [];
   arrastrando = false;
+  guardando = false;
+  guardandoCatalogo = false;
+  error = '';
+  vigencia = '';
+  mostrarNuevaEscuela = false;
+  nuevaEscuela = { nombre: '', direccion: '' };
 
-  nuevo: Alumno = {
-    matricula: '', apellidoPaterno: '', apellidoMaterno: '', nombres: '',
-    telefonoEmergencia: '', escuela: '', nivel: '', vigencia: '',
-    foto: null, status: 'Activo',
-  };
+  nuevo: CreateAlumno = this.alumnoVacio();
 
-  guardar() {
-    if (!this.nuevo.matricula || !this.nuevo.nombres || !this.nuevo.apellidoPaterno) return;
-    console.log('Alumno guardado:', this.nuevo);
-    this.router.navigate(['/credencial/20260303567']);
+  ngOnInit(): void {
+    this.escuelaService.getAll().subscribe({
+      next: escuelas => this.escuelas = escuelas,
+      error: () => this.error = 'No se pudieron cargar las escuelas.'
+    });
+    this.nivelService.getAll().subscribe({
+      next: niveles => this.niveles = niveles,
+      error: () => this.error = 'No se pudieron cargar los niveles.'
+    });
   }
 
-  generarCredencial() {
-    this.router.navigate(['/credencial/20260303567']);
+  private alumnoVacio(): CreateAlumno {
+    return {
+      fotografia: '',
+      nombre: '',
+      apellido_paterno: '',
+      apellido_materno: '',
+      matricula: '',
+      numero_emergencia: '',
+      id_escuela: 0,
+      id_nivel: 0
+    };
   }
 
-  quitarFoto() {
-    if (this.nuevo.foto) URL.revokeObjectURL(this.nuevo.foto);
-    this.nuevo.foto = null;
+  guardar(): void {
+    const idEscuela = Number(this.nuevo.id_escuela);
+    const idNivel = Number(this.nuevo.id_nivel);
+    if (
+      !this.nuevo.nombre.trim() ||
+      !this.nuevo.apellido_paterno.trim() ||
+      !this.nuevo.matricula.trim() ||
+      !this.nuevo.numero_emergencia.trim() ||
+      !Number.isFinite(idEscuela) || idEscuela <= 0 ||
+      !Number.isFinite(idNivel) || idNivel <= 0
+    ) {
+      this.error = 'Completa los campos obligatorios.';
+      return;
+    }
+
+    this.guardando = true;
+    this.error = '';
+    const alumno: CreateAlumno = {
+      ...this.nuevo,
+      fotografia: this.nuevo.fotografia.slice(0, 50),
+      id_escuela: idEscuela,
+      id_nivel: idNivel
+    };
+    this.alumnoService.create(alumno).subscribe({
+      next: alumnoCreado => this.router.navigate(
+        ['/credencial', alumnoCreado.matricula],
+        { state: { vigencia: this.vigencia } }
+      ),
+      error: err => {
+        this.error = this.mensajeError(err, 'No se pudo guardar el alumno.');
+        this.guardando = false;
+      }
+    });
   }
-  // ---------- Foto ----------
-  seleccionarFoto(event: Event) {
+
+  crearEscuela(): void {
+    const nombre = this.nuevaEscuela.nombre.trim();
+    const direccion = this.nuevaEscuela.direccion.trim();
+    if (!nombre || !direccion) {
+      this.error = 'Indica el nombre y la dirección de la escuela.';
+      return;
+    }
+
+    this.guardandoCatalogo = true;
+    this.error = '';
+    this.escuelaService.create({ nombre, direccion }).subscribe({
+      next: escuela => {
+        this.nuevo.id_escuela = Number(escuela.id_escuela);
+        this.escuelas = [...this.escuelas.filter(item => item.id_escuela !== escuela.id_escuela), escuela];
+        this.nuevaEscuela = { nombre: '', direccion: '' };
+        this.mostrarNuevaEscuela = false;
+        this.escuelaService.getAll().subscribe({
+          next: escuelas => {
+            this.escuelas = escuelas;
+            this.nuevo.id_escuela = Number(escuela.id_escuela);
+          },
+          error: err => this.error = this.mensajeError(err, 'La escuela se creó, pero no se pudo actualizar la lista.')
+        });
+        this.guardandoCatalogo = false;
+      },
+      error: err => {
+        this.error = this.mensajeError(err, 'No se pudo crear la escuela.');
+        this.guardandoCatalogo = false;
+      }
+    });
+  }
+
+  private mensajeError(error: HttpErrorResponse, mensaje: string): string {
+    const detalle = typeof error.error === 'string'
+      ? error.error
+      : error.error?.message ?? JSON.stringify(error.error);
+    return detalle && detalle !== '{}' && detalle !== 'null'
+      ? `${mensaje} Detalle: ${detalle}`
+      : mensaje;
+  }
+
+  quitarFoto(): void {
+    this.nuevo.fotografia = '';
+    this.fotoVistaPrevia = '';
+  }
+
+  fotoVistaPrevia = '';
+
+  seleccionarFoto(event: Event): void {
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.[0];
     if (archivo) this.leerArchivo(archivo);
-    input.value = ''; // permite volver a elegir la misma imagen
+    input.value = '';
   }
 
-  // ---------- Arrastrar y soltar ----------
-  alArrastrar(event: DragEvent) {
+  alArrastrar(event: DragEvent): void {
     event.preventDefault();
     this.arrastrando = true;
   }
 
-  alSalir(event: DragEvent) {
+  alSalir(event: DragEvent): void {
     event.preventDefault();
     this.arrastrando = false;
   }
 
-  alSoltar(event: DragEvent) {
+  alSoltar(event: DragEvent): void {
     event.preventDefault();
     this.arrastrando = false;
     const archivo = event.dataTransfer?.files?.[0];
     if (archivo) this.leerArchivo(archivo);
   }
 
-  private leerArchivo(archivo: File) {
-  if (!['image/jpeg', 'image/png'].includes(archivo.type)) return;
+  private leerArchivo(archivo: File): void {
+    if (!['image/jpeg', 'image/png'].includes(archivo.type)) {
+      this.error = 'Solo se permiten imágenes JPG y PNG.';
+      return;
+    }
 
-  // Libera la foto anterior de la memoria
-  if (this.nuevo.foto) URL.revokeObjectURL(this.nuevo.foto);
-
-  this.nuevo.foto = URL.createObjectURL(archivo);
+    const lector = new FileReader();
+    lector.onload = () => {
+      this.fotoVistaPrevia = typeof lector.result === 'string' ? lector.result : '';
+      this.nuevo.fotografia = archivo.name.slice(0, 50);
+    };
+    lector.onerror = () => {
+      this.error = 'No se pudo leer la fotografía seleccionada.';
+    };
+    lector.readAsDataURL(archivo);
   }
 }

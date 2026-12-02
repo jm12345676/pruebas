@@ -1,6 +1,9 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import diccionario from '../../diccionario/diccionario.json'; 
+import { Alumno as AlumnoApi } from '../../models/alumno';
+import { BitacoraService } from '../../services/bitacora.service';
+import { AlumnoService } from '../../services/alumno.service';
+import { NivelService } from '../../services/nivel.service';
 
 export interface Alumno {
   foto: string;
@@ -29,10 +32,22 @@ export class Credenciales implements OnInit {
   @ViewChild('areaImpresion') areaImpresion!: ElementRef<HTMLElement>;
 
   private route = inject(ActivatedRoute);
+  private readonly alumnoService = inject(AlumnoService);
+  private readonly nivelService = inject(NivelService);
+  private readonly bitacoraService = inject(BitacoraService);
+  error = signal('');
+  private alumnoId: number | null = null;
+  private vigenciaLocal = '';
 
   ngOnInit(): void {
     this.cargarPlantillaHorizontalDesdeBase();
     this.cargarFormatosGuardados();
+
+    const vigencia = typeof history === 'undefined' ? undefined : history.state?.vigencia;
+    if (typeof vigencia === 'string') {
+      this.vigenciaLocal = vigencia;
+      this.alumno.update(actual => ({ ...actual, vigencia: vigencia || '—' }));
+    }
 
     const matricula = this.route.snapshot.paramMap.get('matricula');
     if (matricula) {
@@ -41,34 +56,55 @@ export class Credenciales implements OnInit {
   }
 
   private cargarAlumnoPorMatricula(matricula: string): void {
-    // 1) Primero busca en localStorage (los datos editados en gestión)
-    const guardado = localStorage.getItem('alumnos');
-    if (guardado) {
-      const lista = JSON.parse(guardado);
-      const encontrado = lista.find((a: any) => a.matricula === matricula);
-      if (encontrado) {
-        const nombre = `${encontrado.nombres} ${encontrado.apellidoPaterno} ${encontrado.apellidoMaterno}`.trim();
-        this.alumno.update(actual => ({
-          ...actual,
-          nombre: nombre.toUpperCase(),
-          matricula: encontrado.matricula,
-          carrera: encontrado.escuela,
-          foto: encontrado.foto ?? '',
-          vigencia: encontrado.vigencia || actual.vigencia
-        }));
-        return;
-      }
-    }
+    this.alumnoService.getAll().subscribe({
+      next: alumnos => {
+        const encontrado = alumnos.find(alumno => alumno.matricula === matricula);
+        if (!encontrado) {
+          this.error.set('No se encontró el alumno solicitado.');
+          this.alumno.set({
+            foto: '',
+            nombre: '',
+            matricula,
+            carrera: '',
+            rvoe: '',
+            vigencia: '—'
+          });
+          return;
+        }
+        this.mostrarAlumno(encontrado);
+      },
+      error: () => this.error.set('No se pudo cargar el alumno desde la API.')
+    });
+  }
 
-    // 2) Si no hay nada guardado, busca en el JSON
-    const registro = diccionario.alumno.find(a => a.matricula === matricula);
-    if (registro) {
-      this.alumno.update(actual => ({
-        ...actual,
-        nombre: registro.nombre.toUpperCase(),
-        matricula: registro.matricula,
-        carrera: registro.nivel
-      }));
+  private mostrarAlumno(alumno: AlumnoApi): void {
+    this.alumnoId = alumno.id_alumno;
+    const nombre = alumno.nombre_completo?.trim() ||
+      `${alumno.nombre} ${alumno.apellido_paterno} ${alumno.apellido_materno}`.replace(/\s+/g, ' ').trim();
+    this.alumno.update(actual => ({
+      ...actual,
+      nombre: nombre.toUpperCase(),
+      matricula: alumno.matricula,
+      carrera: alumno.nombre_nivel ?? '',
+      foto: alumno.fotografia,
+      rvoe: '',
+      vigencia: this.vigenciaLocal || actual.vigencia
+    }));
+
+    if (!alumno.nombre_nivel && alumno.id_nivel) {
+      this.nivelService.getById(alumno.id_nivel).subscribe({
+        next: nivel => this.alumno.update(actual => ({
+          ...actual,
+          carrera: nivel.nombre,
+          rvoe: nivel.rvoe
+        })),
+        error: () => this.error.set('No se pudo cargar el nivel académico del alumno.')
+      });
+    } else if (alumno.id_nivel) {
+      this.nivelService.getById(alumno.id_nivel).subscribe({
+        next: nivel => this.alumno.update(actual => ({ ...actual, rvoe: nivel.rvoe })),
+        error: () => this.error.set('No se pudo cargar el RVOE del nivel académico.')
+      });
     }
   }
 
@@ -122,11 +158,11 @@ export class Credenciales implements OnInit {
 
   alumno = signal<Alumno>({
     foto: '',
-    nombre: 'MARIO ALBERTO PÉREZ GÓMEZ',
-    matricula: '20260303567',
-    carrera: 'Contaduría Pública',
-    rvoe: 'ES183/2004',
-    vigencia: 'AGO 2027'
+    nombre: '',
+    matricula: '',
+    carrera: '',
+    rvoe: '',
+    vigencia: '—'
   });
 
   panelActivo = signal<'NINGUNO' | 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'>('NINGUNO');
@@ -448,6 +484,15 @@ export class Credenciales implements OnInit {
     this.panelActivo.update(actual => (actual === panel ? 'NINGUNO' : panel));
   }
 
+  actualizarVigencia(nuevaVigencia: string): void {
+    this.vigenciaLocal = nuevaVigencia.trim().toUpperCase();
+    this.alumno.update(actual => ({
+      ...actual,
+      vigencia: this.vigenciaLocal || '—'
+    }));
+    this.panelActivo.set('NINGUNO');
+  }
+
   iniciarEdicionFormatoActivo(): void {
     const actual = this.formatos().find(f => f.id === this.formatoActivoId());
     if (!actual) return;
@@ -460,14 +505,6 @@ export class Credenciales implements OnInit {
     );
     this.errorFormularioFormato.set('');
     this.panelActivo.set('AGREGAR_FORMATO');
-  }
-
-  actualizarVigencia(nuevaVigencia: string): void {
-    const valor = nuevaVigencia.trim().toUpperCase();
-    if (valor) {
-      this.alumno.update(actual => ({ ...actual, vigencia: valor }));
-    }
-    this.panelActivo.set('NINGUNO');
   }
 
   seleccionarFormato(formato: FormatoCredencial): void {
@@ -721,8 +758,23 @@ export class Credenciales implements OnInit {
       setTimeout(() => {
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
+        this.registrarConsulta();
         setTimeout(() => iframe.remove(), 1000);
       }, 150);
+    });
+  }
+
+  private registrarConsulta(): void {
+    if (this.alumnoId === null) return;
+    const hoy = new Date();
+    const fecha = [
+      hoy.getFullYear(),
+      String(hoy.getMonth() + 1).padStart(2, '0'),
+      String(hoy.getDate()).padStart(2, '0')
+    ].join('-');
+
+    this.bitacoraService.create({ fecha, id_alumno: this.alumnoId }).subscribe({
+      error: () => this.error.set('La credencial se imprimió, pero no se pudo registrar en la bitácora.')
     });
   }
 }

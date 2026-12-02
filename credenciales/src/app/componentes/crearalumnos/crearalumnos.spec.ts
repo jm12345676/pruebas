@@ -1,16 +1,27 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Crearalumnos } from './crearalumnos';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AlumnoService } from '../../services/alumno.service';
+import { EscuelaService } from '../../services/escuela.service';
+import { NivelService } from '../../services/nivel.service';
+import { CrearAlumno } from './crearalumnos';
 
 describe('Crearalumnos', () => {
-  let component: Crearalumnos;
-  let fixture: ComponentFixture<Crearalumnos>;
+  let component: CrearAlumno;
+  let fixture: ComponentFixture<CrearAlumno>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Crearalumnos],
+      imports: [CrearAlumno],
+      providers: [
+        { provide: AlumnoService, useValue: {} },
+        { provide: EscuelaService, useValue: { getAll: () => of([]) } },
+        { provide: NivelService, useValue: { getAll: () => of([]) } },
+        provideRouter([])
+      ]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Crearalumnos);
+    fixture = TestBed.createComponent(CrearAlumno);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
