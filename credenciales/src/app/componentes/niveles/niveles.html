@@ -50,7 +50,7 @@
 
       <tbody>
 
-        @for (n of niveles; track n.id_nivel) {
+        @for (n of niveles(); track n.id_nivel) {
 
           <tr>
 
@@ -77,8 +77,16 @@
 
               </button>
 
-              <button type="button" class="btn-editar" title="Eliminar nivel" (click)="eliminar(n)">
-                Eliminar
+              <button type="button" class="btn-editar" title="Eliminar nivel"
+                      aria-label="Eliminar nivel" (click)="eliminar(n)">
+                <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+                  <line x1="4" y1="7" x2="20" y2="7"/>
+                  <path d="M6 7l1 14h10l1-14"/>
+                  <path d="M3 7h18"/>
+                  <path d="M9 7V4h6v3"/>
+                  <line x1="10" y1="11" x2="10" y2="17"/>
+                  <line x1="14" y1="11" x2="14" y2="17"/>
+                </svg>
               </button>
 
             </td>
@@ -101,8 +109,8 @@
 
   </section>
 
-  @if (error && !mostrarModalAgregar) {
-    <p role="alert">{{ error }}</p>
+  @if (error() && !mostrarModalAgregar) {
+    <p role="alert">{{ error() }}</p>
   }
 
 
@@ -135,8 +143,8 @@
             </div>
 
           </div>
-          @if (error) {
-            <p role="alert">{{ error }}</p>
+          @if (error()) {
+            <p role="alert">{{ error() }}</p>
           }
         </div>
 

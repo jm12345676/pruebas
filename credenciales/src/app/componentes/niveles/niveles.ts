@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CreateNivel, Nivel } from '../../models/nivel';
@@ -14,11 +14,11 @@ import { NivelService } from '../../services/nivel.service';
 export class Niveles implements OnInit {
   private readonly nivelService = inject(NivelService);
 
-  niveles: Nivel[] = [];
+  niveles = signal<Nivel[]>([]);
   mostrarModalAgregar = false;
   editando: Nivel | null = null;
   nuevoNivel: CreateNivel = this.nivelVacio();
-  error = '';
+  error = signal('');
 
   ngOnInit(): void {
     this.cargarNiveles();
@@ -26,8 +26,8 @@ export class Niveles implements OnInit {
 
   private cargarNiveles(): void {
     this.nivelService.getAll().subscribe({
-      next: niveles => this.niveles = niveles,
-      error: () => this.error = 'No se pudieron cargar los niveles.'
+      next: niveles => this.niveles.set(niveles),
+      error: () => this.error.set('No se pudieron cargar los niveles.')
     });
   }
 
@@ -38,7 +38,7 @@ export class Niveles implements OnInit {
   crearNivel(): void {
     this.editando = null;
     this.nuevoNivel = this.nivelVacio();
-    this.error = '';
+    this.error.set('');
     this.mostrarModalAgregar = true;
   }
 
@@ -49,7 +49,7 @@ export class Niveles implements OnInit {
       abreviatura: nivel.abreviatura,
       rvoe: nivel.rvoe
     };
-    this.error = '';
+    this.error.set('');
     this.mostrarModalAgregar = true;
   }
 
@@ -63,37 +63,37 @@ export class Niveles implements OnInit {
       !this.nuevoNivel.abreviatura.trim() ||
       !this.nuevoNivel.rvoe.trim()
     ) {
-      this.error = 'Completa todos los campos.';
+      this.error.set('Completa todos los campos.');
       return;
     }
 
-    this.error = '';
+    this.error.set('');
     if (this.editando) {
       this.nivelService.update(this.editando.id_nivel, this.nuevoNivel).subscribe({
         next: () => {
-          this.cargarNiveles();
           this.cerrarModal();
+          this.cargarNiveles();
         },
-        error: () => this.error = 'No se pudo actualizar el nivel.'
+        error: () => this.error.set('No se pudo actualizar el nivel.')
       });
       return;
     }
 
     this.nivelService.create(this.nuevoNivel).subscribe({
-      next: nivel => {
-        this.niveles = [...this.niveles, nivel];
+      next: () => {
         this.cerrarModal();
+        this.cargarNiveles();
       },
-      error: () => this.error = 'No se pudo crear el nivel.'
+      error: () => this.error.set('No se pudo crear el nivel.')
     });
   }
 
   eliminar(nivel: Nivel): void {
     if (!confirm(`¿Eliminar el nivel "${nivel.nombre}"?`)) return;
-    this.error = '';
+    this.error.set('');
     this.nivelService.delete(nivel.id_nivel).subscribe({
-      next: () => this.niveles = this.niveles.filter(item => item.id_nivel !== nivel.id_nivel),
-      error: () => this.error = 'No se pudo eliminar el nivel.'
+      next: () => this.niveles.update(items => items.filter(item => item.id_nivel !== nivel.id_nivel)),
+      error: () => this.error.set('No se pudo eliminar el nivel.')
     });
   }
 }
