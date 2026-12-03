@@ -13,7 +13,11 @@
         <circle cx="11" cy="11" r="7"/>
         <line x1="16.5" y1="16.5" x2="21" y2="21"/>
       </svg>
-      <input type="text" [(ngModel)]="filtro">
+      <input
+        type="search"
+        aria-label="Buscar alumnos por nombre o matrícula"
+        placeholder="Buscar por nombre o matrícula"
+        [(ngModel)]="filtro">
     </div>
 
     <div class="acciones-header">
@@ -24,7 +28,7 @@
           <line x1="12" y1="8" x2="12" y2="16"/>
           <line x1="8" y1="12" x2="16" y2="12"/>
         </svg>
-        Crear alumno
+        Dar de alta alumno
       </a>
 
       <a class="btn-oscuro btn-animado" routerLink="/niveles">
@@ -49,6 +53,18 @@
 
   </header>
 
+  <div class="filtros-status" role="group" aria-label="Filtrar alumnos por estatus">
+    @for (estado of estados; track estado) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip-activo]="filtroStatus === estado"
+        [attr.aria-pressed]="filtroStatus === estado"
+        (click)="filtroStatus = estado">
+        {{ estado === 'Activo' ? 'Altas' : estado === 'Baja' ? 'Bajas' : estado }}
+      </button>
+    }
+  </div>
 
   <!-- TABLA -->
   <section class="tabla-simple vidrio">
@@ -60,6 +76,7 @@
           <th class="col-matricula">Matricula</th>
           <th class="col-nombre">Nombre</th>
           <th class="col-nivel">Nivel</th>
+          <th class="col-estatus">Estatus</th>
           <th class="col-acciones">Acciones</th>
         </tr>
       </thead>
@@ -77,10 +94,25 @@
             <td>{{ a.nombre_nivel || a.id_nivel }}</td>
 
             <td>
+              <span
+                class="badge"
+                [class.badge-activo]="a.estatus === 'Activo'"
+                [class.badge-baja]="a.estatus === 'Baja'"
+                [title]="a.motivo_baja ? a.motivo_baja + (a.fecha_baja ? ' (' + a.fecha_baja + ')' : '') : ''">
+                {{ a.estatus || 'Activo' }}
+              </span>
+            </td>
+
+            <td>
 
               <div class="botones-fila">
 
-                  <button class="btn-icono" title="Ver detalle" (click)="verDetalle(a)">
+                <button
+                  type="button"
+                  class="btn-icono"
+                  title="Ver detalle"
+                  [attr.aria-label]="'Ver detalle de ' + nombreCompleto(a)"
+                  (click)="verDetalle(a)">
                   <svg viewBox="0 0 24 24" class="icono">
                     <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
                     <circle cx="12" cy="12" r="3"/>
@@ -88,8 +120,10 @@
                 </button>
 
                 <button
+                  type="button"
                   class="btn-icono"
                   title="Editar alumno"
+                  [attr.aria-label]="'Editar alumno ' + nombreCompleto(a)"
                   (click)="editar(a)">
 
                   <svg viewBox="0 0 24 24" class="icono">
@@ -99,13 +133,23 @@
 
                 </button>
 
-                <button class="btn-icono" title="Eliminar alumno" (click)="eliminar(a)">
-                    <svg viewBox="0 0 24 24" class="icono">
-                      <line x1="4" y1="7" x2="20" y2="7"/>
-                      <path d="M6 7l1 13h10l1-13"/>
-                      <path d="M9 7V4h6v3"/>
-                    </svg>
-                </button>
+                @if (a.estatus === 'Baja') {
+                  <button
+                    type="button"
+                    class="btn-estado btn-reactivar"
+                    [disabled]="actualizandoId !== null"
+                    (click)="reactivar(a)">
+                    Reactivar
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn-estado btn-baja"
+                    [disabled]="actualizandoId !== null"
+                    (click)="abrirBaja(a)">
+                    Dar de baja
+                  </button>
+                }
 
               </div>
 
@@ -116,8 +160,16 @@
         } @empty {
 
           <tr>
-            <td colspan="4" class="vacio">
-              No hay alumnos registrados
+            <td colspan="5" class="vacio">
+              @if (cargando) {
+                Cargando alumnos...
+              } @else if (error) {
+                No se pudieron cargar los alumnos.
+              } @else if (listaAlumno.length === 0) {
+                No hay alumnos registrados
+              } @else {
+                No se encontraron alumnos con esos filtros.
+              }
             </td>
           </tr>
 
@@ -129,11 +181,46 @@
 
   </section>
 
-  @if (cargando) {
-    <p>Cargando alumnos...</p>
-  }
   @if (error) {
     <p role="alert">{{ error }}</p>
+  }
+
+  @if (alumnoBaja) {
+    <div class="modal-overlay" (click)="cerrarBaja()">
+      <section
+        class="modal-baja"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-baja-titulo"
+        (click)="$event.stopPropagation()">
+        <h2 id="modal-baja-titulo">Dar de baja alumno</h2>
+        <p class="modal-sub">{{ nombreCompleto(alumnoBaja) }} · {{ alumnoBaja.matricula }}</p>
+        <p class="modal-nota">El registro se conservará y podrás reactivarlo después.</p>
+
+        <div class="campo">
+          <label for="motivo-baja">Motivo de la baja</label>
+          <select id="motivo-baja" [(ngModel)]="motivoBaja">
+            <option value="" disabled>Seleccione un motivo</option>
+            @for (motivo of motivos; track motivo) {
+              <option [value]="motivo">{{ motivo }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="modal-pie">
+          <button type="button" class="btn-cancelar" [disabled]="actualizandoId !== null" (click)="cerrarBaja()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn-peligro"
+            [disabled]="!motivoBaja || actualizandoId !== null"
+            (click)="confirmarBaja()">
+            {{ actualizandoId === alumnoBaja.id_alumno ? 'Guardando...' : 'Confirmar baja' }}
+          </button>
+        </div>
+      </section>
+    </div>
   }
 
 </div>

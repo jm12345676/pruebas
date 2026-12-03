@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -21,8 +21,8 @@ export class CrearAlumno implements OnInit {
   private readonly escuelaService = inject(EscuelaService);
   private readonly nivelService = inject(NivelService);
 
-  escuelas: Escuela[] = [];
-  niveles: Nivel[] = [];
+  escuelas = signal<Escuela[]>([]);
+  niveles = signal<Nivel[]>([]);
   arrastrando = false;
   guardando = false;
   guardandoCatalogo = false;
@@ -35,11 +35,11 @@ export class CrearAlumno implements OnInit {
 
   ngOnInit(): void {
     this.escuelaService.getAll().subscribe({
-      next: escuelas => this.escuelas = escuelas,
+      next: escuelas => this.escuelas.set(escuelas),
       error: () => this.error = 'No se pudieron cargar las escuelas.'
     });
     this.nivelService.getAll().subscribe({
-      next: niveles => this.niveles = niveles,
+      next: niveles => this.niveles.set(niveles),
       error: () => this.error = 'No se pudieron cargar los niveles.'
     });
   }
@@ -80,7 +80,8 @@ export class CrearAlumno implements OnInit {
     this.error = '';
     const alumno: CreateAlumno = {
       ...this.nuevo,
-      fotografia: this.nuevo.fotografia,
+      fotografia: this.nombreArchivoFotografia || 'sin_foto.jpg',
+      vigencia: this.vigencia || null,
       nombre,
       apellido_paterno: apellidoPaterno,
       apellido_materno: this.nuevo.apellido_materno.trim(),
@@ -90,10 +91,13 @@ export class CrearAlumno implements OnInit {
       id_nivel: idNivel
     };
     this.alumnoService.create(alumno).subscribe({
-      next: alumnoCreado => this.router.navigate(
-        ['/credencial', alumnoCreado.matricula],
-        { state: { vigencia: this.vigencia } }
-      ),
+      next: alumnoCreado => {
+        const nivel = this.niveles().find(item => item.id_nivel === alumnoCreado.id_nivel);
+        this.router.navigate(
+          ['/credencial', alumnoCreado.matricula],
+          { state: { vigencia: this.vigencia, alumno: alumnoCreado, nivel } }
+        );
+      },
       error: err => {
         this.error = this.mensajeError(err, 'No se pudo guardar el alumno.');
         this.guardando = false;
@@ -114,16 +118,12 @@ export class CrearAlumno implements OnInit {
     this.escuelaService.create({ nombre, direccion }).subscribe({
       next: escuela => {
         this.nuevo.id_escuela = Number(escuela.id_escuela);
-        this.escuelas = [...this.escuelas.filter(item => item.id_escuela !== escuela.id_escuela), escuela];
+        this.escuelas.update(actual => [
+          ...actual.filter(item => item.id_escuela !== escuela.id_escuela),
+          escuela
+        ]);
         this.nuevaEscuela = { nombre: '', direccion: '' };
         this.mostrarNuevaEscuela = false;
-        this.escuelaService.getAll().subscribe({
-          next: escuelas => {
-            this.escuelas = escuelas;
-            this.nuevo.id_escuela = Number(escuela.id_escuela);
-          },
-          error: err => this.error = this.mensajeError(err, 'La escuela se creó, pero no se pudo actualizar la lista.')
-        });
         this.guardandoCatalogo = false;
       },
       error: err => {
@@ -144,10 +144,12 @@ export class CrearAlumno implements OnInit {
 
   quitarFoto(): void {
     this.nuevo.fotografia = '';
-    this.fotoVistaPrevia = '';
+    this.nombreArchivoFotografia = '';
+    this.fotoVistaPrevia.set('');
   }
 
-  fotoVistaPrevia = '';
+  private nombreArchivoFotografia = '';
+  fotoVistaPrevia = signal('');
 
   seleccionarFoto(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -182,8 +184,8 @@ export class CrearAlumno implements OnInit {
     const lector = new FileReader();
     lector.onload = () => {
       if (typeof lector.result === 'string') {
-        this.fotoVistaPrevia = lector.result;
-        this.nuevo.fotografia = lector.result;
+        this.fotoVistaPrevia.set(lector.result);
+        this.nombreArchivoFotografia = archivo.name.slice(0, 50);
         this.error = '';
       }
     };

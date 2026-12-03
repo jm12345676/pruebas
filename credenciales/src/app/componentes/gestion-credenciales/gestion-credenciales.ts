@@ -1,8 +1,10 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Alumno } from '../../models/alumno';
+import { Alumno, EstatusAlumno } from '../../models/alumno';
 import { AlumnoService } from '../../services/alumno.service';
+
+type FiltroEstatus = 'Todos' | EstatusAlumno;
 
 @Component({
   selector: 'app-gestion-credenciales',
@@ -14,11 +16,24 @@ import { AlumnoService } from '../../services/alumno.service';
 export class GestionCredenciales implements OnInit {
   private readonly router = inject(Router);
   private readonly alumnoService = inject(AlumnoService);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   listaAlumno: Alumno[] = [];
   filtro = '';
   cargando = false;
   error = '';
+  estados: readonly FiltroEstatus[] = ['Todos', 'Activo', 'Baja'];
+  filtroStatus: FiltroEstatus = 'Todos';
+  motivos = [
+    'Baja voluntaria',
+    'Baja académica',
+    'Falta de pago',
+    'Cambio de escuela',
+    'Otro',
+  ];
+  alumnoBaja: Alumno | null = null;
+  motivoBaja = '';
+  actualizandoId: number | null = null;
 
   ngOnInit(): void {
     this.cargando = true;
@@ -26,10 +41,12 @@ export class GestionCredenciales implements OnInit {
       next: alumnos => {
         this.listaAlumno = alumnos;
         this.cargando = false;
+        this.changeDetectorRef.markForCheck();
       },
       error: () => {
         this.error = 'No se pudieron cargar los alumnos.';
         this.cargando = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
@@ -37,8 +54,11 @@ export class GestionCredenciales implements OnInit {
   get alumnosFiltrados(): Alumno[] {
     const texto = this.filtro.trim().toLowerCase();
     return this.listaAlumno.filter(alumno =>
-      this.nombreCompleto(alumno).toLowerCase().includes(texto) ||
-      alumno.matricula.toLowerCase().includes(texto)
+      (this.filtroStatus === 'Todos' || (alumno.estatus ?? 'Activo') === this.filtroStatus) &&
+      (
+        this.nombreCompleto(alumno).toLowerCase().includes(texto) ||
+        alumno.matricula.toLowerCase().includes(texto)
+      )
     );
   }
 
@@ -52,15 +72,62 @@ export class GestionCredenciales implements OnInit {
   }
 
   editar(alumno: Alumno): void {
-    this.router.navigate(['/editaralumno', alumno.matricula]);
+    this.router.navigate(['/editaralumno', alumno.id_alumno]);
   }
 
-  eliminar(alumno: Alumno): void {
-    if (!confirm(`¿Eliminar al alumno ${this.nombreCompleto(alumno)}?`)) return;
+  abrirBaja(alumno: Alumno): void {
+    this.alumnoBaja = alumno;
+    this.motivoBaja = '';
     this.error = '';
-    this.alumnoService.delete(alumno.id_alumno).subscribe({
-      next: () => this.listaAlumno = this.listaAlumno.filter(item => item.id_alumno !== alumno.id_alumno),
-      error: () => this.error = 'No se pudo eliminar el alumno.'
+  }
+
+  cerrarBaja(): void {
+    if (this.actualizandoId !== null) return;
+    this.alumnoBaja = null;
+    this.motivoBaja = '';
+  }
+
+  confirmarBaja(): void {
+    const alumno = this.alumnoBaja;
+    if (!alumno || !this.motivoBaja || this.actualizandoId !== null) return;
+
+    this.actualizandoId = alumno.id_alumno;
+    this.error = '';
+    this.alumnoService.darDeBaja(alumno.id_alumno, this.motivoBaja).subscribe({
+      next: alumnoActualizado => {
+        this.listaAlumno = this.listaAlumno.map(item =>
+          item.id_alumno === alumnoActualizado.id_alumno ? alumnoActualizado : item
+        );
+        this.alumnoBaja = null;
+        this.motivoBaja = '';
+        this.actualizandoId = null;
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => {
+        this.error = 'No se pudo dar de baja al alumno.';
+        this.actualizandoId = null;
+        this.changeDetectorRef.markForCheck();
+      }
+    });
+  }
+
+  reactivar(alumno: Alumno): void {
+    if (this.actualizandoId !== null) return;
+    this.actualizandoId = alumno.id_alumno;
+    this.error = '';
+    this.alumnoService.reactivar(alumno.id_alumno).subscribe({
+      next: alumnoActualizado => {
+        this.listaAlumno = this.listaAlumno.map(item =>
+          item.id_alumno === alumnoActualizado.id_alumno ? alumnoActualizado : item
+        );
+        this.actualizandoId = null;
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => {
+        this.error = 'No se pudo reactivar al alumno.';
+        this.actualizandoId = null;
+        this.changeDetectorRef.markForCheck();
+      }
     });
   }
 }

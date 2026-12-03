@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Alumno as AlumnoApi } from '../../models/alumno';
+import { Nivel } from '../../models/nivel';
 import { BitacoraService } from '../../services/bitacora.service';
 import { AlumnoService } from '../../services/alumno.service';
 import { NivelService } from '../../services/nivel.service';
@@ -43,7 +44,10 @@ export class Credenciales implements OnInit {
     this.cargarPlantillaHorizontalDesdeBase();
     this.cargarFormatosGuardados();
 
-    const vigencia = typeof history === 'undefined' ? undefined : history.state?.vigencia;
+    const navigationState = typeof history === 'undefined' || history.state === null
+      ? {}
+      : history.state as { vigencia?: unknown; alumno?: AlumnoApi; nivel?: Nivel };
+    const vigencia = navigationState.vigencia;
     if (typeof vigencia === 'string') {
       this.vigenciaLocal = vigencia;
       this.alumno.update(actual => ({ ...actual, vigencia: vigencia || '—' }));
@@ -51,7 +55,15 @@ export class Credenciales implements OnInit {
 
     const matricula = this.route.snapshot.paramMap.get('matricula');
     if (matricula) {
-      this.cargarAlumnoPorMatricula(matricula);
+      const alumno = navigationState.alumno;
+      if (alumno?.matricula === matricula) {
+        const nivel = navigationState.nivel?.id_nivel === alumno.id_nivel
+          ? navigationState.nivel
+          : undefined;
+        this.mostrarAlumno(alumno, nivel);
+      } else {
+        this.cargarAlumnoPorMatricula(matricula);
+      }
     }
   }
 
@@ -77,7 +89,7 @@ export class Credenciales implements OnInit {
     });
   }
 
-  private mostrarAlumno(alumno: AlumnoApi): void {
+  private mostrarAlumno(alumno: AlumnoApi, nivel?: Nivel): void {
     this.alumnoId = alumno.id_alumno;
     const nombre = alumno.nombre_completo?.trim() ||
       `${alumno.nombre} ${alumno.apellido_paterno} ${alumno.apellido_materno}`.replace(/\s+/g, ' ').trim();
@@ -85,25 +97,20 @@ export class Credenciales implements OnInit {
       ...actual,
       nombre: nombre.toUpperCase(),
       matricula: alumno.matricula,
-      carrera: alumno.nombre_nivel ?? '',
+      carrera: nivel?.nombre ?? alumno.nombre_nivel ?? '',
       foto: alumno.fotografia,
-      rvoe: '',
-      vigencia: this.vigenciaLocal || actual.vigencia
+      rvoe: nivel?.rvoe ?? '',
+      vigencia: this.vigenciaLocal || alumno.vigencia || actual.vigencia
     }));
 
-    if (!alumno.nombre_nivel && alumno.id_nivel) {
+    if (!nivel && alumno.id_nivel) {
       this.nivelService.getById(alumno.id_nivel).subscribe({
         next: nivel => this.alumno.update(actual => ({
           ...actual,
-          carrera: nivel.nombre,
+          carrera: actual.carrera || nivel.nombre,
           rvoe: nivel.rvoe
         })),
         error: () => this.error.set('No se pudo cargar el nivel académico del alumno.')
-      });
-    } else if (alumno.id_nivel) {
-      this.nivelService.getById(alumno.id_nivel).subscribe({
-        next: nivel => this.alumno.update(actual => ({ ...actual, rvoe: nivel.rvoe })),
-        error: () => this.error.set('No se pudo cargar el RVOE del nivel académico.')
       });
     }
   }

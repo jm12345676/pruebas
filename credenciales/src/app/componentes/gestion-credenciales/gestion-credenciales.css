@@ -38,6 +38,7 @@
 .encabezado {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 20px;
   margin-bottom: 40px;
 }
@@ -58,6 +59,7 @@
 
 .buscador {
   flex: 1;
+  min-width: 220px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -80,7 +82,9 @@
 
 .acciones-header {
   display: flex;
+  flex-wrap: wrap;
   gap: 14px;
+  margin-left: auto;
 }
 
 .btn-oscuro {
@@ -131,10 +135,10 @@
 }
 
 .col-matricula { width: 14%; }
-.col-nombre    { width: 28%; }
-.col-nivel     { width: 28%; }
-.col-estatus   { width: 16%; }
-.col-acciones  { width: 14%; }
+.col-nombre    { width: 24%; }
+.col-nivel     { width: 23%; }
+.col-estatus   { width: 13%; }
+.col-acciones  { width: 26%; }
 
 .tabla td {
   height: 38px;
@@ -369,6 +373,17 @@ a.btn-oscuro {
   font-size: 0.9rem;
 }
 
+.modal-nota {
+  margin: -8px 0 20px;
+  color: #475569;
+  font-size: 0.85rem;
+}
+
+.modal-baja .campo select {
+  min-height: 40px;
+  background: #fff;
+}
+
 .modal-pie {
   display: flex;
   justify-content: flex-end;
@@ -405,7 +420,80 @@ a.btn-oscuro {
 .btn-cancelar:hover { background: #cbd5e1; }
 .btn-peligro:hover{ background: #32435e;}
 
+.btn-cancelar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn-peligro:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.btn-estado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn-baja {
+  border-color: #fecaca;
+  background: #fff;
+  color: #b91c1c;
+}
+
+.btn-baja:hover {
+  background: #fef2f2;
+}
+
+.btn-reactivar {
+  border-color: #bbf7d0;
+  background: #fff;
+  color: #166534;
+}
+
+.btn-reactivar:hover {
+  background: #f0fdf4;
+}
+
+.btn-estado:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .pagina {
+    padding: 20px 16px 32px;
+  }
+
+  .titulos {
+    flex: 1 1 100%;
+  }
+
+  .buscador {
+    flex: 1 1 100%;
+  }
+
+  .acciones-header {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .tabla-simple {
+    overflow-x: auto;
+  }
+
+  .tabla {
+    min-width: 760px;
+  }
 }

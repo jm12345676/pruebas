@@ -1,3 +1,5 @@
+export type EstatusAlumno = 'Activo' | 'Baja';
+
 export interface Alumno {
   id_alumno: number;
   fotografia: string;
@@ -11,9 +13,19 @@ export interface Alumno {
   nombre_escuela?: string;
   id_nivel: number;
   nombre_nivel?: string;
+  estatus: EstatusAlumno;
+  fecha_baja?: string | null;
+  motivo_baja?: string | null;
+  vigencia?: string | null;
 }
 
 export type CreateAlumno = Omit<
   Alumno,
-  'id_alumno' | 'nombre_completo' | 'nombre_escuela' | 'nombre_nivel'
+  | 'id_alumno'
+  | 'nombre_completo'
+  | 'nombre_escuela'
+  | 'nombre_nivel'
+  | 'estatus'
+  | 'fecha_baja'
+  | 'motivo_baja'
 >;

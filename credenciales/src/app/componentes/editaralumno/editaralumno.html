@@ -12,7 +12,7 @@
 
     <h1>Editar alumno</h1>
 
-    <button class="btn-credencial" type="button" [disabled]="guardando" (click)="guardar()">
+    <button class="btn-credencial" type="button" [disabled]="guardando || !nuevo" (click)="guardar()">
       <svg viewBox="0 0 24 24" class="icono">
         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
         <polyline points="17 21 17 13 7 13 7 21"/>
@@ -21,6 +21,10 @@
       {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
     </button>
   </header>
+
+  @if (!nuevo && !error) {
+    <p class="estado-carga" role="status">Cargando datos del alumno...</p>
+  }
 
   @if (nuevo) {
     <div class="layout">
@@ -118,6 +122,10 @@
                 }
               </select>
             </div>
+            <div class="campo">
+              <label for="vigencia">Vigencia</label>
+              <input id="vigencia" type="date" [(ngModel)]="vigencia">
+            </div>
           </div>
         </section>
       </div>
@@ -146,11 +154,11 @@
 
         <div
           class="foto-caja"
-          [class.con-foto]="fotoVistaPrevia"
+          [class.con-foto]="fotoVistaPrevia()"
           (click)="archivo.click()">
 
-          @if (fotoVistaPrevia) {
-            <img [src]="fotoVistaPrevia" alt="Fotografía del alumno">
+          @if (fotoVistaPrevia()) {
+            <img [src]="fotoVistaPrevia()" alt="Fotografía del alumno">
           } @else {
             <svg viewBox="0 0 100 100" class="foto-placeholder">
               <circle cx="50" cy="50" r="50"/>
@@ -173,7 +181,7 @@
           </button>
 
           <button type="button" class="btn-foto rojo" title="Eliminar foto"
-                  [disabled]="!nuevo.fotografia" (click)="quitarFoto()">
+                  [disabled]="!fotoVistaPrevia() && !nuevo.fotografia" (click)="quitarFoto()">
             <svg viewBox="0 0 24 24" class="icono">
               <line x1="4" y1="7" x2="20" y2="7"/>
               <path d="M6 7l1 13h10l1-13"/>
@@ -187,16 +195,6 @@
       </aside>
     </div>
 
-    <!-- BOTONES INFERIORES -->
-    <div class="acciones-edicion">
-      <button type="button" class="btn-cancelar" routerLink="/inicio">
-        Cancelar
-      </button>
-
-      <button type="button" class="btn-guardar" [disabled]="guardando" (click)="guardar()">
-        {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
-      </button>
-    </div>
   }
 
   @if (error) {

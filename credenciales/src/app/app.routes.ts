@@ -20,7 +20,7 @@ export const routes: Routes = [
 
   { path: 'crearalumnos', component: CrearAlumno },
 
-  { path: 'editaralumno/:matricula', component: EditarAlumno },
+  { path: 'editaralumno/:id', component: EditarAlumno },
 
   { path: '**', redirectTo: 'inicio' }
 

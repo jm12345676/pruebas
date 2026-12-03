@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,6 +21,7 @@ export class EditarAlumno implements OnInit {
   private readonly alumnoService = inject(AlumnoService);
   private readonly escuelaService = inject(EscuelaService);
   private readonly nivelService = inject(NivelService);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   alumnoId: number | null = null;
   nuevo: CreateAlumno | null = null;
@@ -29,43 +30,61 @@ export class EditarAlumno implements OnInit {
   guardando = false;
   guardandoCatalogo = false;
   error = '';
-  fotoVistaPrevia = '';
+  vigencia = '';
+  fotoVistaPrevia = signal('');
+  private nombreArchivoFotografia = '';
   mostrarNuevaEscuela = false;
   nuevaEscuela = { nombre: '', direccion: '' };
 
   ngOnInit(): void {
-    const matricula = this.route.snapshot.paramMap.get('matricula');
-    if (!matricula) {
-      this.error = 'No se indicó la matrícula del alumno.';
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      this.error = 'No se indicó un ID válido para el alumno.';
       return;
     }
 
-    this.alumnoService.getAll().subscribe({
-      next: alumnos => {
-        const alumno = alumnos.find(item => item.matricula === matricula);
-        if (!alumno) {
-          this.error = 'No se encontró el alumno.';
-          return;
-        }
+    this.alumnoService.getById(id).subscribe({
+      next: alumno => {
         this.cargarAlumno(alumno);
+        this.changeDetectorRef.markForCheck();
       },
-      error: () => this.error = 'No se pudo cargar el alumno.'
+      error: err => {
+        this.error = err.status === 404
+          ? 'No se encontró el alumno.'
+          : 'No se pudo cargar el alumno.';
+        this.changeDetectorRef.markForCheck();
+      }
     });
 
     this.escuelaService.getAll().subscribe({
-      next: escuelas => this.escuelas = escuelas,
-      error: () => this.error = 'No se pudieron cargar las escuelas.'
+      next: escuelas => {
+        this.escuelas = escuelas;
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => {
+        this.error = 'No se pudieron cargar las escuelas.';
+        this.changeDetectorRef.markForCheck();
+      }
     });
     this.nivelService.getAll().subscribe({
-      next: niveles => this.niveles = niveles,
-      error: () => this.error = 'No se pudieron cargar los niveles.'
+      next: niveles => {
+        this.niveles = niveles;
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => {
+        this.error = 'No se pudieron cargar los niveles.';
+        this.changeDetectorRef.markForCheck();
+      }
     });
   }
 
   private cargarAlumno(alumno: Alumno): void {
     this.alumnoId = alumno.id_alumno;
+    const fotografia = alumno.fotografia ?? '';
+    const esDataUrl = fotografia.startsWith('data:');
+    this.nombreArchivoFotografia = esDataUrl ? '' : fotografia.slice(0, 50);
     this.nuevo = {
-      fotografia: alumno.fotografia,
+      fotografia: esDataUrl ? '' : fotografia,
       nombre: alumno.nombre,
       apellido_paterno: alumno.apellido_paterno,
       apellido_materno: alumno.apellido_materno,
@@ -74,7 +93,8 @@ export class EditarAlumno implements OnInit {
       id_escuela: alumno.id_escuela,
       id_nivel: alumno.id_nivel
     };
-    this.fotoVistaPrevia = alumno.fotografia.startsWith('data:') ? alumno.fotografia : '';
+    this.vigencia = alumno.vigencia ?? '';
+    this.fotoVistaPrevia.set(esDataUrl ? fotografia : '');
   }
 
   guardar(): void {
@@ -96,7 +116,8 @@ export class EditarAlumno implements OnInit {
     this.error = '';
     const alumno: CreateAlumno = {
       ...this.nuevo,
-      fotografia: this.nuevo.fotografia,
+      fotografia: this.nombreArchivoFotografia || 'sin_foto.jpg',
+      vigencia: this.vigencia || null,
       nombre: this.nuevo.nombre.trim(),
       apellido_paterno: this.nuevo.apellido_paterno.trim(),
       apellido_materno: this.nuevo.apellido_materno.trim(),
@@ -110,6 +131,7 @@ export class EditarAlumno implements OnInit {
       error: err => {
         this.error = this.mensajeError(err, 'No se pudieron guardar los cambios.');
         this.guardando = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
@@ -130,18 +152,24 @@ export class EditarAlumno implements OnInit {
         this.escuelas = [...this.escuelas.filter(item => item.id_escuela !== escuela.id_escuela), escuela];
         this.nuevaEscuela = { nombre: '', direccion: '' };
         this.mostrarNuevaEscuela = false;
+        this.guardandoCatalogo = false;
+        this.changeDetectorRef.markForCheck();
         this.escuelaService.getAll().subscribe({
           next: escuelas => {
             this.escuelas = escuelas;
             if (this.nuevo) this.nuevo.id_escuela = Number(escuela.id_escuela);
+            this.changeDetectorRef.markForCheck();
           },
-          error: err => this.error = this.mensajeError(err, 'La escuela se creó, pero no se pudo actualizar la lista.')
+          error: err => {
+            this.error = this.mensajeError(err, 'La escuela se creó, pero no se pudo actualizar la lista.');
+            this.changeDetectorRef.markForCheck();
+          }
         });
-        this.guardandoCatalogo = false;
       },
       error: err => {
         this.error = this.mensajeError(err, 'No se pudo crear la escuela.');
         this.guardandoCatalogo = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
@@ -170,19 +198,24 @@ export class EditarAlumno implements OnInit {
     lector.onload = () => {
       if (this.nuevo) {
         if (typeof lector.result === 'string') {
-          this.nuevo.fotografia = lector.result;
-          this.fotoVistaPrevia = lector.result;
+          this.nombreArchivoFotografia = archivo.name.slice(0, 50);
+          this.nuevo.fotografia = this.nombreArchivoFotografia;
+          this.fotoVistaPrevia.set(lector.result);
           this.error = '';
         }
       }
     };
-    lector.onerror = () => this.error = 'No se pudo leer la fotografía seleccionada.';
+    lector.onerror = () => {
+      this.error = 'No se pudo leer la fotografía seleccionada.';
+      this.changeDetectorRef.markForCheck();
+    };
     lector.readAsDataURL(archivo);
     input.value = '';
   }
 
   quitarFoto(): void {
+    this.nombreArchivoFotografia = '';
     if (this.nuevo) this.nuevo.fotografia = '';
-    this.fotoVistaPrevia = '';
+    this.fotoVistaPrevia.set('');
   }
 }

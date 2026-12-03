@@ -25,6 +25,14 @@ export class AlumnoService {
     return this.http.put<void>(`${this.url}/${id}`, alumno);
   }
 
+  darDeBaja(id: number, motivo: string): Observable<Alumno> {
+    return this.http.patch<Alumno>(`${this.url}/${id}/baja`, { motivo_baja: motivo });
+  }
+
+  reactivar(id: number): Observable<Alumno> {
+    return this.http.patch<Alumno>(`${this.url}/${id}/reactivar`, {});
+  }
+
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
