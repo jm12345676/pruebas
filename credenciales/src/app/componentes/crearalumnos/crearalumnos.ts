@@ -60,11 +60,15 @@ export class CrearAlumno implements OnInit {
   guardar(): void {
     const idEscuela = Number(this.nuevo.id_escuela);
     const idNivel = Number(this.nuevo.id_nivel);
+    const nombre = this.nuevo.nombre.trim();
+    const apellidoPaterno = this.nuevo.apellido_paterno.trim();
+    const matricula = this.nuevo.matricula.trim();
+    const numeroEmergencia = this.nuevo.numero_emergencia.trim();
     if (
-      !this.nuevo.nombre.trim() ||
-      !this.nuevo.apellido_paterno.trim() ||
-      !this.nuevo.matricula.trim() ||
-      !this.nuevo.numero_emergencia.trim() ||
+      !nombre ||
+      !apellidoPaterno ||
+      !matricula ||
+      !numeroEmergencia ||
       !Number.isFinite(idEscuela) || idEscuela <= 0 ||
       !Number.isFinite(idNivel) || idNivel <= 0
     ) {
@@ -76,7 +80,12 @@ export class CrearAlumno implements OnInit {
     this.error = '';
     const alumno: CreateAlumno = {
       ...this.nuevo,
-      fotografia: this.nuevo.fotografia.slice(0, 50),
+      fotografia: this.nuevo.fotografia,
+      nombre,
+      apellido_paterno: apellidoPaterno,
+      apellido_materno: this.nuevo.apellido_materno.trim(),
+      matricula,
+      numero_emergencia: numeroEmergencia,
       id_escuela: idEscuela,
       id_nivel: idNivel
     };
@@ -172,8 +181,11 @@ export class CrearAlumno implements OnInit {
 
     const lector = new FileReader();
     lector.onload = () => {
-      this.fotoVistaPrevia = typeof lector.result === 'string' ? lector.result : '';
-      this.nuevo.fotografia = archivo.name.slice(0, 50);
+      if (typeof lector.result === 'string') {
+        this.fotoVistaPrevia = lector.result;
+        this.nuevo.fotografia = lector.result;
+        this.error = '';
+      }
     };
     lector.onerror = () => {
       this.error = 'No se pudo leer la fotografía seleccionada.';

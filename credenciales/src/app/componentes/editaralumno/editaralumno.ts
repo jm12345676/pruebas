@@ -65,7 +65,7 @@ export class EditarAlumno implements OnInit {
   private cargarAlumno(alumno: Alumno): void {
     this.alumnoId = alumno.id_alumno;
     this.nuevo = {
-      fotografia: alumno.fotografia.startsWith('data:') ? '' : alumno.fotografia.slice(0, 50),
+      fotografia: alumno.fotografia,
       nombre: alumno.nombre,
       apellido_paterno: alumno.apellido_paterno,
       apellido_materno: alumno.apellido_materno,
@@ -96,9 +96,12 @@ export class EditarAlumno implements OnInit {
     this.error = '';
     const alumno: CreateAlumno = {
       ...this.nuevo,
-      fotografia: this.nuevo.fotografia.startsWith('data:')
-        ? ''
-        : this.nuevo.fotografia.slice(0, 50),
+      fotografia: this.nuevo.fotografia,
+      nombre: this.nuevo.nombre.trim(),
+      apellido_paterno: this.nuevo.apellido_paterno.trim(),
+      apellido_materno: this.nuevo.apellido_materno.trim(),
+      matricula: this.nuevo.matricula.trim(),
+      numero_emergencia: this.nuevo.numero_emergencia.trim(),
       id_escuela: idEscuela,
       id_nivel: idNivel
     };
@@ -166,8 +169,11 @@ export class EditarAlumno implements OnInit {
     const lector = new FileReader();
     lector.onload = () => {
       if (this.nuevo) {
-        this.nuevo.fotografia = archivo.name.slice(0, 50);
-        this.fotoVistaPrevia = typeof lector.result === 'string' ? lector.result : '';
+        if (typeof lector.result === 'string') {
+          this.nuevo.fotografia = lector.result;
+          this.fotoVistaPrevia = lector.result;
+          this.error = '';
+        }
       }
     };
     lector.onerror = () => this.error = 'No se pudo leer la fotografía seleccionada.';

@@ -29,4 +29,10 @@ describe('Crearalumnos', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('rechaza el guardado cuando faltan datos obligatorios', () => {
+    component.guardar();
+
+    expect(component.error).toBe('Completa los campos obligatorios.');
+  });
 });
