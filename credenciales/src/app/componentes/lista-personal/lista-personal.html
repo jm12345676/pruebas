@@ -27,16 +27,8 @@
     @if (!esModoMaestros()) {
       <span class="separador-filtros" aria-hidden="true"></span>
 
-      <div class="grupo-pills" role="group" aria-label="Filtrar por tipo de personal">
-        @for (tipo of tipoFiltro; track tipo) {
-          <button type="button" class="pill" [class.activa]="filtroTipo === tipo"
-                  [attr.aria-pressed]="filtroTipo === tipo"
-                  (click)="filtroTipo = tipo">{{ nombreFiltro(tipo) }}</button>
-        }
-      </div>
     }
 
-    <span class="separador-filtros" aria-hidden="true"></span>
 
     <div class="filtro-puesto-inline">
       <select [(ngModel)]="filtroPuesto" aria-label="Filtrar por puesto">
