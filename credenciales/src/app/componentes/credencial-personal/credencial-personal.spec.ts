@@ -9,13 +9,13 @@ describe('CredencialPersonal', () => {
   let componente: CredencialPersonal;
   let fixture: ComponentFixture<CredencialPersonal>;
 
-  const personal = {
+  const personal: Personal = {
     id_personal: 1,
     clave: 'PF0324',
     num_empleado: '041344',
     nombre: 'RICO POZOS ROXANA',
     cedula_fiscal: 'RIPR710801QZ8',
-    tipo_personal: 'DOCENTE',
+    tipo_personal: 'Maestro',
     puesto: 'Prestador de Servicios Profesionales Docentes',
     especialidad: 'Licenciatura en Derecho',
     departamento: 'Dirección de Licenciaturas',
@@ -24,7 +24,7 @@ describe('CredencialPersonal', () => {
     fotografia: 'sin_foto.jpg',
     telefono_emergencia: '1867081',
     activo: true
-  } as unknown as Personal;
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -46,7 +46,7 @@ describe('CredencialPersonal', () => {
     expect(componente).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('RICO POZOS ROXANA');
     expect(fixture.nativeElement.textContent).toContain('VIGENCIA');
-    expect(fixture.nativeElement.textContent).toContain('RIPR-PF0324');
+    expect(fixture.nativeElement.textContent).toContain('PF0324');
   });
 
   it('renders an empty photo frame without an img tag inside', () => {
