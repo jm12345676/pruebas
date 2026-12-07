@@ -5,6 +5,7 @@ import { CreatePersonal, Personal, TipoPersonal } from '../../models/personal.mo
 import { PersonalService } from '../../services/personal.service';
 
 type FiltroTipo = 'Todos' | TipoPersonal;
+type FiltroEstatus = 'Todos' | 'Altas' | 'Bajas';
 
 const TIPOS_PERSONAL: readonly TipoPersonal[] = [
   'Maestro',
@@ -43,10 +44,13 @@ export class ListaPersonal implements OnInit {
   puestosPersonalizados = signal<string[]>(this.leerPuestosPersonalizados());
   cargando = signal(false);
   error = signal('');
+  cambiandoEstatusId = signal<number | null>(null);
+
   filtroTexto = '';
+  filtroEstatus: FiltroEstatus = 'Todos';
   filtroTipo: FiltroTipo = 'Todos';
   filtroPuesto = '';
-  ocultarBajas = true;
+
   modalAbierto = false;
   creandoPuesto = false;
   nuevoPuesto = '';
@@ -57,6 +61,7 @@ export class ListaPersonal implements OnInit {
   private readonly vistaPrevia = new Map<number, string>();
   personalForm = this.formularioVacio();
 
+  readonly estatusFiltro: readonly FiltroEstatus[] = ['Todos', 'Altas', 'Bajas'];
   readonly tiposPersonal = TIPOS_PERSONAL;
   readonly tipoFiltro: readonly FiltroTipo[] = ['Todos', ...TIPOS_PERSONAL];
 
@@ -69,9 +74,16 @@ export class ListaPersonal implements OnInit {
         personal.num_empleado.toLocaleLowerCase().includes(texto) ||
         personal.tipo_personal.toLocaleLowerCase().includes(texto) ||
         personal.puesto.toLocaleLowerCase().includes(texto);
+
+      const coincideEstatus =
+        this.filtroEstatus === 'Todos' ||
+        (this.filtroEstatus === 'Altas' && personal.activo) ||
+        (this.filtroEstatus === 'Bajas' && !personal.activo);
+
       const coincideTipo = this.filtroTipo === 'Todos' || personal.tipo_personal === this.filtroTipo;
       const coincidePuesto = !this.filtroPuesto || personal.puesto === this.filtroPuesto;
-      return coincideTexto && coincideTipo && coincidePuesto && (!this.ocultarBajas || personal.activo);
+
+      return coincideTexto && coincideEstatus && coincideTipo && coincidePuesto;
     });
   }
 
@@ -253,11 +265,33 @@ export class ListaPersonal implements OnInit {
     });
   }
 
+  cambiarEstatus(personal: Personal): void {
+    if (this.cambiandoEstatusId() !== null) return;
+    const nuevoEstado = !personal.activo;
+    const { id_personal, ...datos } = personal;
+
+    this.cambiandoEstatusId.set(id_personal);
+    this.error.set('');
+
+    this.personalService.update(id_personal, { ...datos, activo: nuevoEstado }).subscribe({
+      next: actualizado => {
+        this.personalLista.update(lista =>
+          lista.map(item => (item.id_personal === id_personal ? { ...item, activo: actualizado.activo } : item))
+        );
+        this.cambiandoEstatusId.set(null);
+      },
+      error: error => {
+        this.cambiandoEstatusId.set(null);
+        this.error.set(error instanceof Error ? error.message : 'No se pudo actualizar el estatus.');
+      }
+    });
+  }
+
   eliminar(personal: Personal): void {
     if (!confirm(`¿Eliminar a ${personal.nombre} (${personal.clave})? Esta acción no se puede deshacer.`)) return;
     this.error.set('');
     this.personalService.delete(personal.id_personal).subscribe({
-      next: () => this.personalLista.update(registro => registro.filter(personalActual => personalActual.id_personal !== personal.id_personal)),
+      next: () => this.personalLista.update(registro => registro.filter(p => p.id_personal !== personal.id_personal)),
       error: error => this.error.set(error instanceof Error ? error.message : 'No se pudo eliminar el registro.')
     });
   }
