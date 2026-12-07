@@ -125,6 +125,8 @@
 .tabla thead tr {
   background: #f1f5f9;
   border-bottom: 2px solid #dee2e6;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 
 .tabla th {
@@ -150,6 +152,7 @@
 }
 
 .tabla tbody tr:hover { background: #f8fafc; }
+.tabla tbody td { background: #f8fafc; }
 
 .vacio { text-align: center; color: #94a3b8; }
 
