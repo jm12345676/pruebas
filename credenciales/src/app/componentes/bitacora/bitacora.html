@@ -63,7 +63,7 @@
     </table>
   </main>
 
-  @if (error()) {
+  @if (error() && !mostrarConfirmacion()) {
     <p role="alert">{{ error() }}</p>
   }
 
@@ -73,9 +73,14 @@
       <div class="modal-confirmar" (click)="$event.stopPropagation()">
         <h2>¿Borrar todos los registros?</h2>
         <p>Se eliminarán {{ registros().length }} registros. Esta acción no se puede deshacer.</p>
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
         <div class="modal-botones">
-          <button class="btn-cancelar btn-animado" (click)="toggleConfirmacion()">Cancelar</button>
-          <button class="btn-borrar-todos btn-animado" (click)="borrarTodos()">Sí, borrar</button>
+          <button class="btn-cancelar btn-animado" [disabled]="confirmando()" (click)="toggleConfirmacion()">Cancelar</button>
+          <button class="btn-borrar-todos btn-animado" [disabled]="confirmando()" (click)="borrarTodos()">
+            {{ confirmando() ? 'Eliminando...' : 'Sí, borrar' }}
+          </button>
         </div>
       </div>
     </div>

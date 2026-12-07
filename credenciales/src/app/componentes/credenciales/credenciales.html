@@ -179,7 +179,18 @@
       </button>
     </div>
 
-    <button type="button" class="btn-accion" (click)="imprimirCredencial()">IMPRIMIR CREDENCIAL</button>
+    <button
+      type="button"
+      class="btn-accion"
+      [disabled]="estatusAlumno() === 'Baja'"
+      (click)="imprimirCredencial()">
+      IMPRIMIR CREDENCIAL
+    </button>
+    @if (estatusAlumno() === 'Baja') {
+      <p class="aviso-impresion-bloqueada" role="status">
+        La impresión está bloqueada porque el alumno está dado de baja.
+      </p>
+    }
     <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">CAMBIAR VIGENCIA</button>
 
     @if (panelActivo() === 'VIGENCIA') {
@@ -325,4 +336,21 @@
       </div>
     </section>
   </aside>
+
+  @if (advertenciaBajaVisible()) {
+    <div class="modal-advertencia-overlay">
+      <section
+        class="modal-advertencia"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="modal-advertencia-baja-titulo">
+        <h2 id="modal-advertencia-baja-titulo">No se puede imprimir la credencial</h2>
+        <p>
+          {{ alumno().nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
+          Reactiva al alumno desde Gestión de alumnos si corresponde.
+        </p>
+        <button type="button" (click)="cerrarAdvertenciaBaja()">Entendido</button>
+      </section>
+    </div>
+  }
 </div>

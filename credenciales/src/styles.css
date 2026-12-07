@@ -1,1 +1,8 @@
 /* You can add global styles to this file, and also import other style files */
+
+.aviso-impresion-bloqueada { margin: -8px 0 0; color: #991b1b; font-size: 12px; text-align: center; }
+.modal-advertencia-overlay { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 20px; background: rgb(15 23 42 / 65%); }
+.modal-advertencia { width: min(100%, 440px); padding: 24px; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgb(15 23 42 / 30%); color: #334155; }
+.modal-advertencia h2 { margin: 0 0 12px; color: #991b1b; font-size: 1.25rem; }
+.modal-advertencia p { margin: 0; line-height: 1.5; }
+.modal-advertencia button { margin: 20px 0 0 auto; padding: 9px 18px; border: 0; border-radius: 8px; background: #174276; color: #fff; font-weight: 700; cursor: pointer; }

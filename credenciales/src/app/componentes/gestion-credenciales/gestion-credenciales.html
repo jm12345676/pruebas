@@ -181,7 +181,7 @@
 
   </section>
 
-  @if (error) {
+  @if (error && !alumnoBaja) {
     <p role="alert">{{ error }}</p>
   }
 
@@ -196,6 +196,9 @@
         <h2 id="modal-baja-titulo">Dar de baja alumno</h2>
         <p class="modal-sub">{{ nombreCompleto(alumnoBaja) }} · {{ alumnoBaja.matricula }}</p>
         <p class="modal-nota">El registro se conservará y podrás reactivarlo después.</p>
+        @if (error) {
+          <p role="alert">{{ error }}</p>
+        }
 
         <div class="campo">
           <label for="motivo-baja">Motivo de la baja</label>
@@ -217,6 +220,31 @@
             [disabled]="!motivoBaja || actualizandoId !== null"
             (click)="confirmarBaja()">
             {{ actualizandoId === alumnoBaja.id_alumno ? 'Guardando...' : 'Confirmar baja' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (alumnoCredencialBaja) {
+    <div class="modal-overlay" (click)="cerrarAdvertenciaCredencial()">
+      <section
+        class="modal-baja"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="modal-credencial-baja-titulo"
+        (click)="$event.stopPropagation()">
+        <h2 id="modal-credencial-baja-titulo">No se puede imprimir la credencial</h2>
+        <p class="modal-sub">
+          {{ nombreCompleto(alumnoCredencialBaja) }} · {{ alumnoCredencialBaja.matricula }}
+        </p>
+        <p class="modal-nota">
+          Este alumno está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
+          Si corresponde, reactiva al alumno para habilitar la impresión.
+        </p>
+        <div class="modal-pie">
+          <button type="button" class="btn-peligro" (click)="cerrarAdvertenciaCredencial()">
+            Entendido
           </button>
         </div>
       </section>

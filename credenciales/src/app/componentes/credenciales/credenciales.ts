@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Alumno as AlumnoApi } from '../../models/alumno';
+import { Alumno as AlumnoApi, EstatusAlumno } from '../../models/alumno';
 import { Nivel } from '../../models/nivel';
 import { BitacoraService } from '../../services/bitacora.service';
 import { AlumnoService } from '../../services/alumno.service';
@@ -37,6 +37,8 @@ export class Credenciales implements OnInit {
   private readonly nivelService = inject(NivelService);
   private readonly bitacoraService = inject(BitacoraService);
   error = signal('');
+  estatusAlumno = signal<EstatusAlumno | null>(null);
+  advertenciaBajaVisible = signal(false);
   private alumnoId: number | null = null;
   private vigenciaLocal = '';
 
@@ -91,6 +93,8 @@ export class Credenciales implements OnInit {
 
   private mostrarAlumno(alumno: AlumnoApi, nivel?: Nivel): void {
     this.alumnoId = alumno.id_alumno;
+    this.estatusAlumno.set(alumno.estatus ?? 'Activo');
+    this.advertenciaBajaVisible.set(alumno.estatus === 'Baja');
     const nombre = alumno.nombre_completo?.trim() ||
       `${alumno.nombre} ${alumno.apellido_paterno} ${alumno.apellido_materno}`.replace(/\s+/g, ' ').trim();
     this.alumno.update(actual => ({
@@ -661,11 +665,20 @@ export class Credenciales implements OnInit {
     this.tipoCodigo.update(actual => tipo ?? (actual === 'BARRAS' ? 'QR' : 'BARRAS'));
   }
 
+  cerrarAdvertenciaBaja(): void {
+    this.advertenciaBajaVisible.set(false);
+  }
+
   onErrorImagen(event: Event): void {
     (event.target as HTMLImageElement).style.display = 'none';
   }
 
   imprimirCredencial(): void {
+    if (this.estatusAlumno() === 'Baja') {
+      this.advertenciaBajaVisible.set(true);
+      return;
+    }
+
     this.panelActivo.set('NINGUNO');
 
     const nodo = this.areaImpresion?.nativeElement;

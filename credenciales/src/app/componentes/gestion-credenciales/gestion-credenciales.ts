@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { timeout } from 'rxjs/operators';
 import { Alumno, EstatusAlumno } from '../../models/alumno';
 import { AlumnoService } from '../../services/alumno.service';
 
@@ -32,6 +33,7 @@ export class GestionCredenciales implements OnInit {
     'Otro',
   ];
   alumnoBaja: Alumno | null = null;
+  alumnoCredencialBaja: Alumno | null = null;
   motivoBaja = '';
   actualizandoId: number | null = null;
 
@@ -68,7 +70,16 @@ export class GestionCredenciales implements OnInit {
   }
 
   verDetalle(alumno: Alumno): void {
-    this.router.navigate(['/credencial', alumno.matricula]);
+    if (alumno.estatus === 'Baja') {
+      this.alumnoCredencialBaja = alumno;
+      return;
+    }
+
+    this.router.navigate(['/credencial', alumno.matricula], { state: { alumno } });
+  }
+
+  cerrarAdvertenciaCredencial(): void {
+    this.alumnoCredencialBaja = null;
   }
 
   editar(alumno: Alumno): void {
@@ -93,7 +104,7 @@ export class GestionCredenciales implements OnInit {
 
     this.actualizandoId = alumno.id_alumno;
     this.error = '';
-    this.alumnoService.darDeBaja(alumno.id_alumno, this.motivoBaja).subscribe({
+    this.alumnoService.darDeBaja(alumno.id_alumno, this.motivoBaja).pipe(timeout(20000)).subscribe({
       next: alumnoActualizado => {
         this.listaAlumno = this.listaAlumno.map(item =>
           item.id_alumno === alumnoActualizado.id_alumno ? alumnoActualizado : item
@@ -104,7 +115,7 @@ export class GestionCredenciales implements OnInit {
         this.changeDetectorRef.markForCheck();
       },
       error: () => {
-        this.error = 'No se pudo dar de baja al alumno.';
+        this.error = 'No se pudo registrar la baja. Revisa la conexión con el servidor e inténtalo de nuevo.';
         this.actualizandoId = null;
         this.changeDetectorRef.markForCheck();
       }

@@ -118,48 +118,60 @@
    <!-- MODAL PARA CREAR / EDITAR NIVEL -->
   @if (mostrarModalAgregar) {
     <div class="modal-overlay" (click)="cerrarModal()">
-      <div class="modal-nivel" (click)="$event.stopPropagation()">
+    <div class="modal-nivel" (click)="$event.stopPropagation()">
 
-        <div class="modal-header">
-          <h2>{{ editando ? 'Editar nivel' : 'Crear nivel' }}</h2>
+    <div class="modal-header">
+      <div class="modal-icono">
+        <svg viewBox="0 0 24 24" class="icono">
+          <polygon points="12,4 23,9 12,14 1,9"/>
+          <path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/>
+          <line x1="23" y1="9" x2="23" y2="15"/>
+        </svg>
+      </div>
+      <h2>{{ editando ? 'Editar nivel' : 'Crear nivel' }}</h2>
+      <p>Agrega la descripción, abreviatura y RVOE del nivel.</p>
+    </div>
+
+    <div class="modal-body">
+      <div class="formulario">
+
+        <div class="campo campo-completo">
+          <label for="descripcion">Descripción</label>
+          <input id="descripcion" type="text" placeholder="Ej. Licenciatura"
+                 [(ngModel)]="nuevoNivel.nombre">
         </div>
 
-        <div class="modal-body">
-          <div class="formulario">
-
-            <div class="campo">
-              <label for="descripcion">Descripción</label>
-              <input id="descripcion" type="text" [(ngModel)]="nuevoNivel.nombre">
-            </div>
-
-            <div class="campo">
-              <label for="abreviatura">Abreviatura</label>
-              <input id="abreviatura" type="text" [(ngModel)]="nuevoNivel.abreviatura">
-            </div>
-
-            <div class="campo">
-              <label for="RVOE">RVOE</label>
-              <input id="RVOE" type="text" [(ngModel)]="nuevoNivel.rvoe">
-            </div>
-
-          </div>
-          @if (error()) {
-            <p role="alert">{{ error() }}</p>
-          }
+        <div class="campo">
+          <label for="abreviatura">Abreviatura</label>
+          <input id="abreviatura" type="text" placeholder="Ej. LIC"
+                 [(ngModel)]="nuevoNivel.abreviatura">
         </div>
 
-        <div class="modal-footer">
-          <button class="btn-guardar" (click)="guardarNivel()">
-            <svg viewBox="0 0 24 24" class="icono">
-              <polyline points="4 12 10 18 21 5"/>
-            </svg>
-            Guardar
-          </button>
-          <button class="btn-cancelar" (click)="cerrarModal()">Cancelar</button>
+        <div class="campo">
+          <label for="RVOE">RVOE</label>
+          <input id="RVOE" type="text" placeholder="Ej. 20231234"
+                 [(ngModel)]="nuevoNivel.rvoe">
         </div>
 
       </div>
+
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
     </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancelar" [disabled]="guardando()" (click)="cerrarModal()">Cancelar</button>
+      <button class="btn-guardar" [disabled]="!puedeGuardar || guardando()" (click)="guardarNivel()">
+        <svg viewBox="0 0 24 24" class="icono">
+          <polyline points="4 12 10 18 21 5"/>
+        </svg>
+        {{ guardando() ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </div>
+
+    </div>
+  </div>
   }
 
 </div>

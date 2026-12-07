@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { timeout } from 'rxjs/operators';
 import { CreateNivel, Nivel } from '../../models/nivel';
 import { NivelService } from '../../services/nivel.service';
 
@@ -19,6 +21,15 @@ export class Niveles implements OnInit {
   editando: Nivel | null = null;
   nuevoNivel: CreateNivel = this.nivelVacio();
   error = signal('');
+  guardando = signal(false);
+
+  get puedeGuardar(): boolean {
+    return Boolean(
+      this.nuevoNivel.nombre.trim() &&
+      this.nuevoNivel.abreviatura.trim() &&
+      this.nuevoNivel.rvoe.trim()
+    );
+  }
 
   ngOnInit(): void {
     this.cargarNiveles();
@@ -54,37 +65,34 @@ export class Niveles implements OnInit {
   }
 
   cerrarModal(): void {
+    if (this.guardando()) return;
     this.mostrarModalAgregar = false;
   }
 
   guardarNivel(): void {
-    if (
-      !this.nuevoNivel.nombre.trim() ||
-      !this.nuevoNivel.abreviatura.trim() ||
-      !this.nuevoNivel.rvoe.trim()
-    ) {
-      this.error.set('Completa todos los campos.');
-      return;
-    }
-
+    if (!this.puedeGuardar || this.guardando()) return;
     this.error.set('');
-    if (this.editando) {
-      this.nivelService.update(this.editando.id_nivel, this.nuevoNivel).subscribe({
-        next: () => {
-          this.cerrarModal();
-          this.cargarNiveles();
-        },
-        error: () => this.error.set('No se pudo actualizar el nivel.')
-      });
-      return;
-    }
+    this.guardando.set(true);
+    const nivel: CreateNivel = {
+      nombre: this.nuevoNivel.nombre.trim(),
+      abreviatura: this.nuevoNivel.abreviatura.trim(),
+      rvoe: this.nuevoNivel.rvoe.trim()
+    };
 
-    this.nivelService.create(this.nuevoNivel).subscribe({
+    const solicitud: Observable<unknown> = this.editando
+      ? this.nivelService.update(this.editando.id_nivel, nivel)
+      : this.nivelService.create(nivel);
+
+    solicitud.pipe(timeout(20000)).subscribe({
       next: () => {
-        this.cerrarModal();
+        this.guardando.set(false);
+        this.mostrarModalAgregar = false;
         this.cargarNiveles();
       },
-      error: () => this.error.set('No se pudo crear el nivel.')
+      error: () => {
+        this.guardando.set(false);
+        this.error.set('No se pudo guardar el nivel. Revisa la conexión con el servidor e inténtalo de nuevo.');
+      }
     });
   }
 
