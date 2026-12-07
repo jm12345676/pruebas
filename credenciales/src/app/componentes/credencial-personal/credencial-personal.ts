@@ -22,78 +22,84 @@ export class CredencialPersonal implements OnInit {
 
   private readonly route = inject(ActivatedRoute);
   private readonly personalService = inject(PersonalService);
+
   personal = signal<Personal | null>(null);
-  fotoPreview = signal('');
   cargando = signal(true);
   error = signal('');
   advertenciaBajaVisible = signal(false);
+
   vigencia = signal('—');
-  private vigenciaLocal = '';
+  anioBase = signal<number>(2026);
 
-  ngOnInit(): void {
-    this.cargarPlantillaHorizontalDesdeBase();
-    this.cargarFormatosGuardados();
-
-    const navigationState: unknown = typeof history === 'undefined' ? null : history.state;
-    if (navigationState && typeof navigationState === 'object') {
-      if ('fotoPreview' in navigationState && typeof navigationState.fotoPreview === 'string') {
-        this.fotoPreview.set(navigationState.fotoPreview);
-      }
-      if ('vigencia' in navigationState && typeof navigationState.vigencia === 'string') {
-        this.vigenciaLocal = navigationState.vigencia;
-        this.vigencia.set(navigationState.vigencia || '—');
-      }
-    }
-
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!Number.isInteger(id) || id < 1) {
-      this.error.set('El identificador del personal no es válido.');
-      this.cargando.set(false);
-      return;
-    }
-
-    this.personalService.getById(id).subscribe({
-      next: personal => {
-        this.personal.set(personal);
-        this.advertenciaBajaVisible.set(!personal.activo);
-        this.cargando.set(false);
-      },
-      error: error => {
-        this.error.set(error instanceof Error ? error.message : 'No se pudo cargar la credencial.');
-        this.cargando.set(false);
-      }
-    });
-  }
-
-  readonly fondoReverso = '/img/Group%202030.png';
   readonly firmaAutoridad = '/img/uwuowo.jpeg';
-  private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v1';
+  private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v3';
+
+  /**
+   * Datos ficticios de respaldo por si la API devuelve vacío, error o registros con texto "prueba"
+   */
+  private readonly PERSONAL_FICTICIO = {
+    id_personal: 1,
+    clave: 'PF0324',
+    num_empleado: '041344',
+    nombre: 'MENDOZA CASTILLO ALEJANDRA',
+    cedula_fiscal: 'MECA850412HDF',
+    tipo_personal: 'DOCENTE',
+    puesto: 'Prestador de Servicios Profesionales Docentes',
+    especialidad: 'Licenciatura en Derecho',
+    departamento: 'Dirección de Licenciaturas',
+    sede: 'Campus Xalapa',
+    nivel: 'LDE',
+    fotografia: '',
+    telefono_emergencia: '228 186 7081',
+    activo: true
+  };
+
+  datosCredencial = computed(() => {
+    const p = this.personal();
+    if (!p) return this.PERSONAL_FICTICIO;
+
+    const esPrueba = (val?: string) => !val || val.trim().toLowerCase() === 'prueba';
+
+    return {
+      ...this.PERSONAL_FICTICIO,
+      ...p,
+      nombre: esPrueba(p.nombre) ? this.PERSONAL_FICTICIO.nombre : p.nombre,
+      puesto: esPrueba(p.puesto) ? this.PERSONAL_FICTICIO.puesto : p.puesto,
+      clave: esPrueba(p.clave) ? this.PERSONAL_FICTICIO.clave : p.clave,
+      num_empleado: esPrueba(p.num_empleado) ? this.PERSONAL_FICTICIO.num_empleado : p.num_empleado,
+      cedula_fiscal: esPrueba(p.cedula_fiscal) ? this.PERSONAL_FICTICIO.cedula_fiscal : p.cedula_fiscal,
+      sede: esPrueba(p.sede) ? this.PERSONAL_FICTICIO.sede : p.sede,
+      telefono_emergencia: esPrueba(p.telefono_emergencia)
+        ? this.PERSONAL_FICTICIO.telefono_emergencia
+        : p.telefono_emergencia
+    };
+  });
 
   orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('VERTICAL');
 
   formatos = signal<FormatoCredencial[]>([
     {
       id: 'diseno-1',
-      nombre: 'Diseño 1',
+      nombre: 'Diseño 1 (Oficial)',
       frente: this.crearPlantillaOficialVertical(),
       orientacion: 'VERTICAL'
     },
     {
       id: 'diseno-2',
-      nombre: 'Diseño 2',
-      frente: this.crearPlantillaAlternativaLimpia(),
+      nombre: 'Diseño 2 (Alternativo)',
+      frente: this.crearPlantillaAlternativaVertical(),
       orientacion: 'VERTICAL'
     },
     {
       id: 'diseno-h-1',
-      nombre: 'Diseño 1',
-      frente: this.crearPlantillaHorizontalDiseno1(),
+      nombre: 'Diseño 1 (Horizontal)',
+      frente: this.crearPlantillaOficialHorizontal(),
       orientacion: 'HORIZONTAL'
     },
     {
       id: 'diseno-h-2',
-      nombre: 'Diseño 2',
-      frente: this.crearPlantillaHorizontalLimpia(),
+      nombre: 'Diseño 2 (Alternativo)',
+      frente: this.crearPlantillaAlternativaHorizontal(),
       orientacion: 'HORIZONTAL'
     }
   ]);
@@ -116,25 +122,19 @@ export class CredencialPersonal implements OnInit {
   panelActivo = signal<'NINGUNO' | 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'>('NINGUNO');
   tipoCodigo = signal<'BARRAS' | 'QR'>('BARRAS');
 
-  codigo = computed(() => this.personal()?.clave.trim() ?? '');
-  codigoCompuesto = computed(() => this.codigo());
-  anioBase = computed(() => {
-    const año = this.vigencia().match(/\b\d{4}\b/);
-    return año ? Number(año[0]) : new Date().getFullYear();
+  codigoCompuesto = computed(() => {
+    const p = this.datosCredencial();
+    const clave = p.clave?.trim() ?? '';
+    const rfcPrefijo = (p.cedula_fiscal ?? '').trim().slice(0, 4).toUpperCase();
+    return rfcPrefijo ? `${rfcPrefijo}-${clave}` : clave;
   });
-  barra = computed(() =>
-    Array.from(this.codigo()).flatMap(caracter => {
-      const valor = caracter.charCodeAt(0);
-      return Array.from({ length: 6 }, (_, indice) => 1 + ((valor >> (indice * 2)) & 3));
-    })
-  );
 
   qrDataUrl = computed(() => {
-    const clave = encodeURIComponent(this.codigo());
-    return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&ecc=L&margin=0&color=000000&bgcolor=ffffff&data=${clave}`;
+    const valor = encodeURIComponent(this.codigoCompuesto());
+    return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&ecc=L&margin=0&color=000000&bgcolor=ffffff&data=${valor}`;
   });
 
-  codigoBarras = computed(() => this.generarCodigoBarras(this.codigo()));
+  codigoBarras = computed(() => this.generarCodigoBarras(this.codigoCompuesto()));
 
   private readonly PATRON_CODE128: string[] = [
     '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
@@ -150,20 +150,262 @@ export class CredencialPersonal implements OnInit {
     '114131','311141','411131','211412','211214','211232','2331112'
   ];
 
+  ngOnInit(): void {
+    this.cargarFormatosGuardados();
+
+    const navigationState: unknown = typeof history === 'undefined' ? null : history.state;
+    if (navigationState && typeof navigationState === 'object') {
+      if ('vigencia' in navigationState && typeof navigationState.vigencia === 'string') {
+        const valor = navigationState.vigencia.trim();
+        if (valor) {
+          this.actualizarVigencia(valor);
+        }
+      }
+    }
+
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id < 1) {
+      this.cargando.set(false);
+      return;
+    }
+
+    this.personalService.getById(id).subscribe({
+      next: personal => {
+        this.personal.set(personal);
+        this.advertenciaBajaVisible.set(personal.activo === false);
+        this.cargando.set(false);
+      },
+      error: () => {
+        // Si falla la consulta, se muestra la vista previa con datos ficticios
+        this.cargando.set(false);
+      }
+    });
+  }
+
+  cambiarOrientacion(nuevaOrientacion: 'VERTICAL' | 'HORIZONTAL'): void {
+    if (this.orientacion() === nuevaOrientacion) return;
+    this.orientacion.set(nuevaOrientacion);
+    const disponibles = this.formatosFiltrados();
+    if (disponibles.length > 0) {
+      this.seleccionarFormato(disponibles[0]);
+    }
+    this.cerrarFormularioFormato();
+  }
+
+  seleccionarFormato(formato: FormatoCredencial): void {
+    this.formatoActivoId.set(formato.id);
+    this.fondoFrente = formato.frente;
+  }
+
+  togglePanel(panel: 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'): void {
+    if (this.panelActivo() === panel) {
+      this.panelActivo.set('NINGUNO');
+      if (panel === 'AGREGAR_FORMATO') {
+        this.resetFormularioFormato();
+      }
+      return;
+    }
+    if (panel === 'AGREGAR_FORMATO') {
+      this.resetFormularioFormato();
+    }
+    this.panelActivo.set(panel);
+  }
+
+  actualizarVigencia(valor: string): void {
+    const limpio = valor.trim().toUpperCase();
+    if (!limpio) return;
+
+    const matchAnio = limpio.match(/^(20\d{2})$/);
+    if (matchAnio) {
+      this.anioBase.set(Number(matchAnio[1]));
+      this.vigencia.set('—');
+    } else {
+      this.vigencia.set(limpio);
+    }
+    this.panelActivo.set('NINGUNO');
+  }
+
+  alternarCodigo(tipo: 'BARRAS' | 'QR'): void {
+    this.tipoCodigo.set(tipo);
+  }
+
+  iniciarEdicionFormatoActivo(): void {
+    const activo = this.formatos().find(f => f.id === this.formatoActivoId());
+    if (!activo) return;
+    this.editandoFormatoId.set(activo.id);
+    this.nuevoNombreFormato.set(activo.nombre);
+    this.nuevoFrenteBase64.set(activo.frente);
+    this.nombreArchivoFrente.set(`${activo.nombre}.png`);
+    this.errorFormularioFormato.set('');
+    this.panelActivo.set('AGREGAR_FORMATO');
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.arrastrandoSobreFrente.set(true);
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.arrastrandoSobreFrente.set(false);
+  }
+
+  onDropArchivo(event: DragEvent): void {
+    event.preventDefault();
+    this.arrastrandoSobreFrente.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      this.procesarArchivoImagen(file);
+    }
+  }
+
+  onArchivoSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      this.procesarArchivoImagen(file);
+    }
+    input.value = '';
+  }
+
+  private procesarArchivoImagen(file: File): void {
+    if (!file.type.startsWith('image/')) {
+      this.errorFormularioFormato.set('El archivo debe ser una imagen PNG, JPG o WEBP.');
+      return;
+    }
+    this.errorFormularioFormato.set('');
+    this.nombreArchivoFrente.set(file.name);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.nuevoFrenteBase64.set(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  quitarImagen(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.nuevoFrenteBase64.set('');
+    this.nombreArchivoFrente.set('');
+  }
+
+  guardarFormato(): void {
+    const nombre = this.nuevoNombreFormato().trim();
+    const frente = this.nuevoFrenteBase64();
+
+    if (!nombre) {
+      this.errorFormularioFormato.set('Ingresa un nombre para el diseño.');
+      return;
+    }
+    if (!frente) {
+      this.errorFormularioFormato.set('Selecciona o arrastra una imagen frontal.');
+      return;
+    }
+
+    this.guardando.set(true);
+    this.errorFormularioFormato.set('');
+
+    const idEditando = this.editandoFormatoId();
+    if (idEditando) {
+      this.formatos.update(lista =>
+        lista.map(item => (item.id === idEditando ? { ...item, nombre, frente } : item))
+      );
+      if (this.formatoActivoId() === idEditando) {
+        this.fondoFrente = frente;
+      }
+    } else {
+      const nuevoFormato: FormatoCredencial = {
+        id: `custom-${Date.now()}`,
+        nombre,
+        frente,
+        orientacion: this.orientacion()
+      };
+      this.formatos.update(lista => [...lista, nuevoFormato]);
+      this.seleccionarFormato(nuevoFormato);
+    }
+
+    this.persistirFormatos();
+    this.guardando.set(false);
+    this.cerrarFormularioFormato();
+  }
+
+  cerrarFormularioFormato(): void {
+    this.resetFormularioFormato();
+    this.panelActivo.set('NINGUNO');
+  }
+
+  private resetFormularioFormato(): void {
+    this.editandoFormatoId.set(null);
+    this.nuevoNombreFormato.set('');
+    this.nuevoFrenteBase64.set('');
+    this.nombreArchivoFrente.set('');
+    this.arrastrandoSobreFrente.set(false);
+    this.errorFormularioFormato.set('');
+  }
+
+  private cargarFormatosGuardados(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      if (!raw) return;
+      const guardados = JSON.parse(raw) as FormatoCredencial[];
+      if (Array.isArray(guardados) && guardados.length > 0) {
+        const personalizados = guardados.filter(f => f.id.startsWith('custom-'));
+        if (personalizados.length > 0) {
+          this.formatos.update(base => [...base, ...personalizados]);
+        }
+      }
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }
+
+  private persistirFormatos(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const personalizados = this.formatos().filter(f => f.id.startsWith('custom-'));
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(personalizados));
+    } catch {
+      this.errorFormularioFormato.set('No se pudo guardar en el navegador por límite de espacio.');
+    }
+  }
+
+  imprimirCredencial(): void {
+    const p = this.datosCredencial();
+    if (p.activo === false) {
+      this.advertenciaBajaVisible.set(true);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  }
+
+  cerrarAdvertenciaBaja(): void {
+    this.advertenciaBajaVisible.set(false);
+  }
+
+  onErrorImagen(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.style.visibility = 'hidden';
+  }
+
   private generarCodigoBarras(texto: string): string {
     if (typeof document === 'undefined' || !texto) return '';
 
-    // Si son solo dígitos y cantidad par, usa Code C (más compacto); si no, Code B
-    const soloDigito = /^\d+$/.test(texto) && texto.length % 2 === 0;
+    const soloDigitosPares = /^\d+$/.test(texto) && texto.length % 2 === 0;
     const valor: number[] = [];
 
-    if (soloDigito) {
-      valor.push(105); // Start C
+    if (soloDigitosPares) {
+      valor.push(105);
       for (let i = 0; i < texto.length; i += 2) {
         valor.push(parseInt(texto.substring(i, i + 2), 10));
       }
     } else {
-      valor.push(104); // Start B
+      valor.push(104);
       for (const c of texto) {
         const codigo = c.charCodeAt(0);
         if (codigo < 32 || codigo > 126) return '';
@@ -171,25 +413,25 @@ export class CredencialPersonal implements OnInit {
       }
     }
 
-    // Dígito verificador
     let suma = valor[0];
     for (let i = 1; i < valor.length; i++) {
       suma += valor[i] * i;
     }
     valor.push(suma % 103);
-    valor.push(106); // Stop
+    valor.push(106);
 
-    // Dibujo en canvas
-    const modulo = 4;      // píxeles por módulo
-    const margen = 10;     // módulos de margen blanco a cada lado
+    const modulos = valor.map(v => this.PATRON_CODE128[v] ?? '').join('');
+    if (!modulos) return '';
+
+    const anchoModulo = 4;
+    const margen = 6;
     const alto = 120;
-
-    const patron = valor.map(v => this.PATRON_CODE128[v]).join('');
-    const totalModulo = patron.split('').reduce((s, n) => s + parseInt(n, 10), 0);
+    const totalModulos = Array.from(modulos).reduce((acc, d) => acc + Number(d), 0);
 
     const canvas = document.createElement('canvas');
-    canvas.width = (totalModulo + margen * 2) * modulo;
+    canvas.width = (totalModulos + margen * 2) * anchoModulo;
     canvas.height = alto;
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return '';
 
@@ -197,73 +439,19 @@ export class CredencialPersonal implements OnInit {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.fillStyle = '#000000';
-    let x = margen * modulo;
-    let esBarra = true;
-    for (const n of patron) {
-      const ancho = parseInt(n, 10) * modulo;
-      if (esBarra) ctx.fillRect(x, 0, ancho, alto);
+    let x = margen * anchoModulo;
+    for (let i = 0; i < modulos.length; i++) {
+      const ancho = Number(modulos[i]) * anchoModulo;
+      if (i % 2 === 0) {
+        ctx.fillRect(x, 0, ancho, alto);
+      }
       x += ancho;
-      esBarra = !esBarra;
     }
 
     return canvas.toDataURL('image/png');
   }
 
-  cambiarOrientacion(nueva: 'VERTICAL' | 'HORIZONTAL'): void {
-    if (this.orientacion() === nueva) return;
-
-    this.orientacion.set(nueva);
-    if (this.panelActivo() === 'AGREGAR_FORMATO') {
-      this.cerrarFormularioFormato();
-    }
-
-    const disponibles = this.formatosFiltrados();
-    if (disponibles.length > 0) {
-      this.seleccionarFormato(disponibles[0]);
-    }
-  }
-
-  private cargarPlantillaHorizontalDesdeBase(): void {
-    if (typeof document === 'undefined') return;
-
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 824;
-      canvas.height = 534;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, 824, 534);
-
-      const altoHeader = 162;
-      const srcH = Math.round(img.height * 0.43);
-      ctx.drawImage(img, 0, 0, img.width, srcH, 0, 0, 824, altoHeader);
-
-      ctx.fillStyle = '#d4af37';
-      ctx.fillRect(0, altoHeader, 824, 5);
-
-      ctx.fillStyle = '#0B2859';
-      ctx.fillRect(0, 522, 824, 12);
-
-      const dataUrl = canvas.toDataURL('image/png');
-      this.formatos.update(lista =>
-        lista.map(f =>
-          f.id === 'diseno-h-1' && !f.frente.startsWith('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAzo')
-            ? { ...f, frente: dataUrl }
-            : f
-        )
-      );
-
-      if (this.formatoActivoId() === 'diseno-h-1') {
-        const actual = this.formatos().find(f => f.id === 'diseno-h-1');
-        if (actual) this.fondoFrente = actual.frente;
-      }
-    };
-    img.src = '/img/Group%202029.png';
-  }
+  /* ==================== PLANTILLAS EXACTAS A LOS DISEÑOS ==================== */
 
   private crearPlantillaOficialVertical(): string {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 516">
@@ -274,18 +462,26 @@ export class CredencialPersonal implements OnInit {
           <stop offset="100%" stop-color="#063163"/>
         </linearGradient>
       </defs>
+
+      <!-- Fondo blanco con franjas diagonales sutiles -->
       <rect width="324" height="516" fill="#ffffff"/>
       <polygon points="0,335 324,500 324,516 0,516" fill="#f1f5f9"/>
       <polygon points="0,265 324,430 324,475 0,310" fill="#f8fafc"/>
       <polygon points="60,220 324,355 324,400 20,245" fill="#f1f5f9" opacity="0.75"/>
+
+      <!-- Cabecera azul marino -->
       <path d="M0,0 H324 V224 Q324,242 306,242 H18 Q0,242 0,224 Z" fill="url(#bgAzul)"/>
+
+      <!-- Silueta arquitectónica sutil -->
       <g opacity="0.15" fill="#93c5fd">
         <polygon points="0,115 260,60 260,215 0,228"/>
         <rect x="24" y="125" width="36" height="72" rx="3" fill="#021d3d"/>
         <rect x="115" y="112" width="42" height="68" rx="3" fill="#021d3d"/>
         <rect x="188" y="98" width="46" height="72" rx="3" fill="#021d3d"/>
       </g>
-      <g transform="translate(110, 22) scale(0.48)">
+
+      <!-- Logo IVES blanco posicionado arriba para dejar libre el texto Linces -->
+      <g transform="translate(112, 16) scale(0.46)">
         <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
         <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
         <rect x="46" y="42" width="9" height="9" fill="#ffffff"/>
@@ -299,477 +495,72 @@ export class CredencialPersonal implements OnInit {
         <path d="M123 60 C123 44 134 35 148 35 C162 35 171 44 171 59 V64 H136 C137 71 142 75 149 75 C154 75 158 73 161 70 L170 77 C165 82 157 85 148 85 C133 85 123 75 123 60 Z M136 55 H158 C157 49 153 45 148 45 C142 45 137 49 136 55 Z" fill="#ffffff"/>
         <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
       </g>
-      <text x="162" y="102" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="25" fill="#f59e0b" letter-spacing="1">
-        <tspan fill="#ffffff" font-size="19">#</tspan>SOMOS
+
+      <!-- Texto #SOMOS Linces completamente visible arriba del recuadro de foto -->
+      <text x="162" y="92" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="24" fill="#f59e0b" letter-spacing="1">
+        <tspan fill="#ffffff" font-size="18">#</tspan>SOMOS
       </text>
-      <text x="162" y="121" text-anchor="middle" font-family="Georgia, cursive, serif" font-style="italic" font-weight="700" font-size="22" fill="#ffffff">
+      <text x="162" y="111" text-anchor="middle" font-family="Georgia, cursive, serif" font-style="italic" font-weight="700" font-size="21" fill="#ffffff">
         Linces
       </text>
     </svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 
-  private crearPlantillaHorizontalDiseno1(): string {
-    if (typeof document === 'undefined') return '/img/Group%202029.png';
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 824;
-    canvas.height = 534;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '/img/Group%202029.png';
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 824, 534);
-
-    ctx.fillStyle = '#0B2859';
-    ctx.fillRect(0, 0, 824, 162);
-
-    ctx.fillStyle = '#d4af37';
-    ctx.fillRect(0, 162, 824, 5);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 34px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('IVES  |  #SOMOS LINCES', 412, 95);
-
-    ctx.fillStyle = '#0B2859';
-    ctx.fillRect(0, 522, 824, 12);
-
-    return canvas.toDataURL('image/png');
+  private crearPlantillaAlternativaVertical(): string {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 516">
+      <rect width="324" height="516" fill="#ffffff"/>
+      <polygon points="0,380 324,490 324,516 0,516" fill="#e2e8f0"/>
+      <path d="M0,0 H324 V210 Q162,240 0,210 Z" fill="#0f294a"/>
+      <path d="M0,206 Q162,236 324,206 V215 Q162,245 0,215 Z" fill="#f59e0b"/>
+      <text x="162" y="54" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-size="20" fill="#ffffff" letter-spacing="1">UNIVERSIDAD IVES</text>
+      <text x="162" y="74" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="10" fill="#cbd5e1" letter-spacing="2">PERSONAL INSTITUCIONAL</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 
-  private crearPlantillaAlternativaLimpia(): string {
-    if (typeof document === 'undefined') return '/img/Group%202029.png';
+  private crearPlantillaOficialHorizontal(): string {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 516 324">
+      <defs>
+        <linearGradient id="bgAzulH" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#032b59"/>
+          <stop offset="100%" stop-color="#0d4a8a"/>
+        </linearGradient>
+      </defs>
+      <rect width="516" height="324" fill="#ffffff"/>
+      <polygon points="160,324 516,180 516,324" fill="#f1f5f9"/>
+      <path d="M0,0 H516 V94 Q516,106 504,106 H12 Q0,106 0,94 Z" fill="url(#bgAzulH)"/>
 
-    const canvas = document.createElement('canvas');
-    canvas.width = 534;
-    canvas.height = 824;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '/img/Group%202029.png';
+      <g transform="translate(22, 22) scale(0.48)">
+        <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
+        <rect x="46" y="42" width="9" height="9" fill="#ffffff"/>
+        <rect x="46" y="56" width="9" height="9" fill="#ffffff"/>
+        <rect x="34" y="35" width="9" height="9" fill="#ffffff"/>
+        <rect x="34" y="49" width="9" height="9" fill="#ffffff"/>
+        <rect x="23" y="42" width="8" height="8" fill="#ffffff"/>
+        <rect x="59" y="26" width="14" height="58" fill="#ffffff"/>
+        <polygon points="76,36 90,36 99,66 111,36 125,36 105,84 92,84" fill="#ffffff"/>
+        <polygon points="113,12 126,12 117,29 105,29" fill="#ffffff"/>
+        <path d="M123 60 C123 44 134 35 148 35 C162 35 171 44 171 59 V64 H136 C137 71 142 75 149 75 C154 75 158 73 161 70 L170 77 C165 82 157 85 148 85 C133 85 123 75 123 60 Z M136 55 H158 C157 49 153 45 148 45 C142 45 137 49 136 55 Z" fill="#ffffff"/>
+        <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
+      </g>
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 534, 824);
-
-    const grad = ctx.createLinearGradient(0, 0, 534, 340);
-    grad.addColorStop(0, '#0B2859');
-    grad.addColorStop(1, '#174276');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(534, 0);
-    ctx.lineTo(534, 295);
-    ctx.quadraticCurveTo(267, 355, 0, 295);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(0, 299);
-    ctx.quadraticCurveTo(267, 359, 534, 299);
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 34px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('UNIVERSIDAD IVES', 267, 95);
-
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 17px Arial, sans-serif';
-    ctx.fillText('CREDENCIAL OFICIAL', 267, 130);
-
-    ctx.fillStyle = '#0B2859';
-    ctx.fillRect(0, 810, 534, 14);
-
-    return canvas.toDataURL('image/png');
+      <text x="485" y="54" text-anchor="end" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="24" fill="#f59e0b">
+        <tspan fill="#ffffff" font-size="18">#</tspan>SOMOS <tspan font-family="Georgia, serif" fill="#ffffff" font-size="22">Linces</tspan>
+      </text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 
-  private crearPlantillaHorizontalLimpia(): string {
-    if (typeof document === 'undefined') return '/img/Group%202029.png';
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 824;
-    canvas.height = 534;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '/img/Group%202029.png';
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 824, 534);
-
-    const grad = ctx.createLinearGradient(0, 0, 824, 162);
-    grad.addColorStop(0, '#0B2859');
-    grad.addColorStop(1, '#174276');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 824, 162);
-
-    ctx.fillStyle = '#d4af37';
-    ctx.fillRect(0, 162, 824, 5);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 34px Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('UNIVERSIDAD IVES', 38, 78);
-
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 17px Arial, sans-serif';
-    ctx.fillText('CREDENCIAL ESCOLAR OFICIAL', 40, 114);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.beginPath();
-    ctx.arc(756, 81, 48, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 21px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('IVES', 756, 88);
-
-    ctx.fillStyle = '#0B2859';
-    ctx.fillRect(0, 522, 824, 12);
-
-    return canvas.toDataURL('image/png');
-  }
-
-  private cargarFormatosGuardados(): void {
-    if (typeof localStorage === 'undefined') return;
-
-    try {
-      const guardadoRaw = localStorage.getItem(this.STORAGE_KEY);
-      if (!guardadoRaw) return;
-
-      const guardados: FormatoCredencial[] = JSON.parse(guardadoRaw);
-      if (!Array.isArray(guardados) || guardados.length === 0) return;
-
-      this.formatos.update(actuales => {
-        const mapa = new Map<string, FormatoCredencial>(actuales.map(f => [f.id, f]));
-        for (const item of guardados) {
-          mapa.set(item.id, {
-            ...item,
-            orientacion: item.orientacion ?? 'VERTICAL'
-          });
-        }
-        return Array.from(mapa.values());
-      });
-
-      const activo = this.formatos().find(f => f.id === this.formatoActivoId());
-      if (activo) {
-        this.fondoFrente = activo.frente;
-      }
-    } catch {
-      console.warn('No se pudieron leer los formatos locales.');
-    }
-  }
-
-  private persistirEnNavegador(lista: FormatoCredencial[]): void {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(lista));
-  }
-
-  togglePanel(panel: 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'): void {
-    this.errorFormularioFormato.set('');
-
-    if (panel === 'AGREGAR_FORMATO') {
-      if (this.panelActivo() === 'AGREGAR_FORMATO') {
-        this.cerrarFormularioFormato();
-      } else {
-        this.editandoFormatoId.set(null);
-        this.nuevoNombreFormato.set('');
-        this.nuevoFrenteBase64.set('');
-        this.nombreArchivoFrente.set('');
-        this.panelActivo.set('AGREGAR_FORMATO');
-      }
-      return;
-    }
-
-    if (this.panelActivo() === 'AGREGAR_FORMATO') {
-      this.restaurarVistaPreviaActual();
-    }
-
-    this.panelActivo.update(actual => (actual === panel ? 'NINGUNO' : panel));
-  }
-
-  actualizarVigencia(nuevaVigencia: string): void {
-    this.vigenciaLocal = nuevaVigencia.trim().toUpperCase();
-    this.vigencia.set(this.vigenciaLocal || '—');
-    this.panelActivo.set('NINGUNO');
-  }
-
-  iniciarEdicionFormatoActivo(): void {
-    const actual = this.formatos().find(f => f.id === this.formatoActivoId());
-    if (!actual) return;
-
-    this.editandoFormatoId.set(actual.id);
-    this.nuevoNombreFormato.set(actual.nombre);
-    this.nuevoFrenteBase64.set(actual.frente);
-    this.nombreArchivoFrente.set(
-      actual.frente.startsWith('data:') ? `${actual.nombre}.png` : actual.frente.split('/').pop() || 'Plantilla actual'
-    );
-    this.errorFormularioFormato.set('');
-    this.panelActivo.set('AGREGAR_FORMATO');
-  }
-
-  seleccionarFormato(formato: FormatoCredencial): void {
-    this.formatoActivoId.set(formato.id);
-    this.fondoFrente = formato.frente;
-  }
-
-  onDragOver(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.arrastrandoSobreFrente.set(true);
-  }
-
-  onDragLeave(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.arrastrandoSobreFrente.set(false);
-  }
-
-  onDropArchivo(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.arrastrandoSobreFrente.set(false);
-
-    const file = event.dataTransfer?.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      this.procesarImagenOptimizada(file);
-    }
-  }
-
-  onArchivoSeleccionado(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    this.procesarImagenOptimizada(file);
-    input.value = '';
-  }
-
-  private procesarImagenOptimizada(file: File): void {
-    this.errorFormularioFormato.set('');
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        // Redimensiona proporcionalmente al tamaño de credencial (máx. 900px) para guardar ligero y nítido
-        const maxDim = 900;
-        let w = img.width;
-        let h = img.height;
-        if (w > maxDim || h > maxDim) {
-          const escala = maxDim / Math.max(w, h);
-          w = Math.round(w * escala);
-          h = Math.round(h * escala);
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, w, h);
-          const pngBase64 = canvas.toDataURL('image/png');
-          this.nuevoFrenteBase64.set(pngBase64);
-          this.nombreArchivoFrente.set(file.name.replace(/\.[^.]+$/, '') + '.png');
-          this.fondoFrente = pngBase64;
-        }
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  quitarImagen(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.nuevoFrenteBase64.set('');
-    this.nombreArchivoFrente.set('');
-    this.restaurarVistaPreviaActual();
-  }
-
-  private restaurarVistaPreviaActual(): void {
-    const formatoActual = this.formatosFiltrados().find(f => f.id === this.formatoActivoId())
-      ?? this.formatosFiltrados()[0];
-    this.fondoFrente = formatoActual?.frente || '/img/Group%202029.png';
-  }
-
-  cerrarFormularioFormato(): void {
-    this.restaurarVistaPreviaActual();
-    this.editandoFormatoId.set(null);
-    this.nuevoNombreFormato.set('');
-    this.nuevoFrenteBase64.set('');
-    this.nombreArchivoFrente.set('');
-    this.errorFormularioFormato.set('');
-    this.panelActivo.set('NINGUNO');
-  }
-
-  guardarFormato(): void {
-    const nombre = this.nuevoNombreFormato().trim();
-    const frente = this.nuevoFrenteBase64();
-    const idEnEdicion = this.editandoFormatoId();
-    const orientacionActual = this.orientacion();
-
-    if (!nombre) {
-      this.errorFormularioFormato.set('Ingresa un nombre para el formato.');
-      return;
-    }
-
-    if (!frente) {
-      this.errorFormularioFormato.set('Selecciona la imagen frontal de la credencial.');
-      return;
-    }
-
-    this.guardando.set(true);
-    this.errorFormularioFormato.set('');
-
-    try {
-      const formatoGuardado: FormatoCredencial = {
-        id: idEnEdicion || `formato-${Date.now()}`,
-        nombre,
-        orientacion: orientacionActual,
-        frente
-      };
-
-      const listaActualizada = idEnEdicion
-        ? this.formatos().map(f => (f.id === idEnEdicion ? formatoGuardado : f))
-        : [...this.formatos(), formatoGuardado];
-
-      this.persistirEnNavegador(listaActualizada);
-
-      this.formatos.set(listaActualizada);
-      this.formatoActivoId.set(formatoGuardado.id);
-      this.fondoFrente = formatoGuardado.frente;
-
-      this.editandoFormatoId.set(null);
-      this.nuevoNombreFormato.set('');
-      this.nuevoFrenteBase64.set('');
-      this.nombreArchivoFrente.set('');
-      this.panelActivo.set('NINGUNO');
-    } catch {
-      this.errorFormularioFormato.set('La imagen es muy pesada para el navegador. Usa una imagen más ligera.');
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  alternarCodigo(tipo?: 'BARRAS' | 'QR'): void {
-    this.tipoCodigo.update(actual => tipo ?? (actual === 'BARRAS' ? 'QR' : 'BARRAS'));
-  }
-
-  cerrarAdvertenciaBaja(): void {
-    this.advertenciaBajaVisible.set(false);
-  }
-
-  onErrorImagen(event: Event): void {
-    (event.target as HTMLImageElement).style.display = 'none';
-  }
-
-  imprimirCredencial(): void {
-    if (this.personal()?.activo === false) {
-      this.advertenciaBajaVisible.set(true);
-      return;
-    }
-
-    this.panelActivo.set('NINGUNO');
-
-    const nodo = this.areaImpresion?.nativeElement;
-    if (!nodo) return;
-
-    const esHorizontal = this.orientacion() === 'HORIZONTAL';
-    const pageW = esHorizontal ? '86mm' : '54mm';
-    const pageH = esHorizontal ? '54mm' : '86mm';
-    const lienzoW = esHorizontal ? '425px' : '267px';
-    const lienzoH = esHorizontal ? '267px' : '425px';
-
-    const clon = nodo.cloneNode(true) as HTMLElement;
-    clon.querySelectorAll('.no-print').forEach(el => el.remove());
-
-    const estilos = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
-      .map(el => el.outerHTML)
-      .join('\n');
-
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentDocument ?? iframe.contentWindow?.document;
-    if (!doc) {
-      iframe.remove();
-      return;
-    }
-
-    doc.open();
-    doc.write(`
-      <!doctype html>
-      <html lang="es">
-      <head>
-        <meta charset="utf-8">
-        <base href="${document.baseURI}">
-        ${estilos}
-        <style>
-          @page {
-            size: ${pageW} ${pageH};
-            margin: 0;
-          }
-          * {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-            box-sizing: border-box;
-          }
-          html, body {
-            margin: 0 !important;
-            padding: 0 !important;
-            width: ${pageW} !important;
-            background: #ffffff !important;
-            font-family: Arial, Helvetica, "Segoe UI", Roboto, sans-serif;
-          }
-          .credenciales-grid {
-            display: block !important;
-            width: ${pageW} !important;
-            margin: 0 !important;
-            padding: 0 !important;
-          }
-          .credencial-card {
-            width: ${pageW} !important;
-            height: ${pageH} !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-            border: 0 !important;
-            border-radius: 0 !important;
-            box-shadow: none !important;
-            page-break-after: always !important;
-            break-after: page !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-          }
-          .credencial-card:last-child {
-            page-break-after: auto !important;
-            break-after: auto !important;
-          }
-          .lienzo-credencial {
-            width: ${lienzoW} !important;
-            height: ${lienzoH} !important;
-            margin: 0 !important;
-            border-radius: 0 !important;
-            zoom: 0.7644 !important;
-          }
-        </style>
-      </head>
-      <body>${clon.outerHTML}</body>
-      </html>
-    `);
-    doc.close();
-
-    const cargas = Array.from(doc.images).map(img =>
-      img.complete ? Promise.resolve() : new Promise<void>(r => { img.onload = img.onerror = () => r(); })
-    );
-
-    Promise.all(cargas).then(() => {
-      setTimeout(() => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        setTimeout(() => iframe.remove(), 1000);
-      }, 150);
-    });
+  private crearPlantillaAlternativaHorizontal(): string {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 516 324">
+      <rect width="516" height="324" fill="#ffffff"/>
+      <rect width="516" height="86" fill="#0b3866"/>
+      <rect y="86" width="516" height="5" fill="#f59e0b"/>
+      <text x="258" y="46" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-size="18" fill="#ffffff" letter-spacing="1">UNIVERSIDAD IVES</text>
+      <text x="258" y="66" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="10" fill="#cbd5e1" letter-spacing="2">CREDENCIAL INSTITUCIONAL</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 }

@@ -89,7 +89,7 @@
   pointer-events: none;
 }
 
-/* ==================== FRENTE VERTICAL (EXACTO A CAPTURA 1 SIN FOTO) ==================== */
+/* ==================== FRENTE VERTICAL (ALINEADO Y SIN FOTO) ==================== */
 .capa-datos-frente {
   position: relative;
   z-index: 2;
@@ -101,17 +101,18 @@
 }
 
 .contenedor-foto.foto-vacia {
-  margin-top: 33%;
-  width: 35%;
-  aspect-ratio: 1 / 1.08;
+  margin-top: 39%;
+  width: 34%;
+  aspect-ratio: 1 / 1.06;
   background: #cbd5e1;
   border: 2px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  flex-shrink: 0;
 }
 
 .bloque-textos-frente {
   width: 100%;
-  padding: 10px 14px 20px;
+  padding: 10px 14px 16px;
   box-sizing: border-box;
   text-align: center;
   display: flex;
@@ -121,22 +122,48 @@
 }
 
 .nombre-alumno {
+  margin-top: 2px;
   font-size: 0.78rem;
   font-weight: 800;
   color: #0b3866;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  line-height: 1.2;
+  line-height: 1.22;
+}
+
+.datos-inferiores-frente {
+  margin-top: auto;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
 }
 
 .carrera-alumno {
-  margin-top: auto;
-  margin-bottom: 18px;
-  max-width: 78%;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #1e293b;
-  line-height: 1.25;
+  max-width: 84%;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.22;
+}
+
+.meta-personal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.58rem;
+  color: #334155;
+}
+
+.sede-alumno {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0b3866;
+  letter-spacing: 0.03em;
 }
 
 /* ==================== FRENTE HORIZONTAL ==================== */
@@ -162,23 +189,29 @@
 }
 
 .card-horizontal .nombre-alumno {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+}
+
+.card-horizontal .datos-inferiores-frente {
+  margin-top: 6px;
+  margin-bottom: 0;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 .card-horizontal .carrera-alumno {
-  margin: 8px 0 0;
   max-width: 100%;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 
-/* ==================== REVERSO VERTICAL (EXACTO A CAPTURA 2) ==================== */
+/* ==================== REVERSO VERTICAL ==================== */
 .capa-datos-reverso {
   position: relative;
   z-index: 2;
   width: 100%;
   height: 100%;
   background: #ffffff;
-  padding: 10px 10px 8px;
+  padding: 12px 10px 9px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -266,7 +299,7 @@
 }
 
 .bloque-firma {
-  margin-top: 18px;
+  margin-top: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -292,12 +325,12 @@
   color: #1e293b;
 }
 
-/* Zona inferior reverso: Código de barras con cuadro blanco superpuesto + Emergencia */
 .zona-inferior-reverso {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  margin-bottom: 2px;
 }
 
 .contenedor-codigo-barras {

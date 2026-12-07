@@ -8,7 +8,7 @@
     <p class="alerta-estado no-print" role="status">Cargando credencial del personal...</p>
   }
 
-  @if (personal(); as persona) {
+  @if (datosCredencial(); as persona) {
     <main class="seccion-previa">
       <div #areaImpresion class="credenciales-grid" [class.modo-horizontal]="orientacion() === 'HORIZONTAL'">
 
@@ -17,7 +17,6 @@
           <div class="cred-header no-print">Frente</div>
 
           <div class="lienzo-credencial">
-            <!-- Fondo plantilla (por defecto usa la plantilla oficial IVES con ondas diagonales y cabecera azul curva) -->
             <img
               [src]="fondoFrente"
               class="img-fondo-plantilla"
@@ -26,12 +25,21 @@
               (error)="onErrorImagen($event)">
 
             <div class="capa-datos-frente">
-              <!-- RECUADRO VACÍO PARA FOTOGRAFÍA -->
+              <!-- RECUADRO VACÍO PARA FOTOGRAFÍA (SIN IMAGEN) -->
               <div class="contenedor-foto foto-vacia" aria-label="Espacio para fotografía"></div>
 
               <div class="bloque-textos-frente">
                 <div class="nombre-alumno">{{ persona.nombre }}</div>
-                <div class="carrera-alumno">{{ persona.puesto }}</div>
+
+                <div class="datos-inferiores-frente">
+                  <div class="carrera-alumno">{{ persona.puesto }}</div>
+                  <div class="meta-personal">
+                    <span><strong>Clave:</strong> {{ persona.clave }}</span>
+                    <span class="separador-meta">&bull;</span>
+                    <span><strong>No. Emp:</strong> {{ persona.num_empleado }}</span>
+                  </div>
+                  <div class="sede-alumno">{{ persona.sede }}</div>
+                </div>
               </div>
             </div>
           </div>
@@ -89,7 +97,7 @@
                   </p>
 
                   @if (vigencia() !== '—') {
-                    <div class="badge-vigencia-activa">{{ vigencia() }}</div>
+                    <div class="badge-vigencia-activa">VIGENCIA: {{ vigencia() }}</div>
                   }
 
                   <div class="bloque-firma">
@@ -339,7 +347,7 @@
         aria-labelledby="modal-advertencia-baja-titulo">
         <h2 id="modal-advertencia-baja-titulo">No se puede imprimir la credencial</h2>
         <p>
-          {{ personal()?.nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
+          {{ datosCredencial().nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
           Reactiva al personal desde Gestión de personal si corresponde.
         </p>
         <button type="button" (click)="cerrarAdvertenciaBaja()">Entendido</button>
