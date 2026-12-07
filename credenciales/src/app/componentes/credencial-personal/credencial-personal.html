@@ -1,352 +1,333 @@
 <div class="contenedor-principal">
   <a routerLink="/personal" class="btn-regresar no-print">&#8592; Regresar</a>
+
   @if (error()) {
-    <p class="no-print" role="alert">{{ error() }}</p>
+    <p class="alerta-estado error no-print" role="alert">{{ error() }}</p>
   }
   @if (cargando()) {
-    <p class="no-print" role="status">Cargando credencial del personal...</p>
+    <p class="alerta-estado no-print" role="status">Cargando credencial del personal...</p>
   }
 
   @if (personal(); as persona) {
-  <main class="seccion-previa">
-    <div #areaImpresion class="credenciales-grid" [class.modo-horizontal]="orientacion() === 'HORIZONTAL'">
-      <!-- FRENTE -->
-      <article class="credencial-card" [class.card-horizontal]="orientacion() === 'HORIZONTAL'">
-        <div class="cred-header no-print">Frente</div>
+    <main class="seccion-previa">
+      <div #areaImpresion class="credenciales-grid" [class.modo-horizontal]="orientacion() === 'HORIZONTAL'">
 
-        <div class="lienzo-credencial">
-          <img [src]="fondoFrente" class="img-fondo-plantilla" alt="Plantilla frontal" draggable="false" (error)="onErrorImagen($event)">
+        <!-- ==================== FRENTE ==================== -->
+        <article class="credencial-card" [class.card-horizontal]="orientacion() === 'HORIZONTAL'">
+          <div class="cred-header no-print">Frente</div>
 
-          <!-- CABECERA DISEÑO 2 HORIZONTAL (SIN CÍRCULO DERECHO, LOGO IVES IZQUIERDA Y TEXTOS CENTRADOS) -->
-          @if (orientacion() === 'HORIZONTAL' && formatoActivoId() !== formatosFiltrados()[0]?.id) {
-            <div class="cabecera-diseno2-horizontal">
-              <!-- Logo oficial IVES vectorizado directamente para nitidez máxima -->
-              <svg class="logo-ives-izq-d2" viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg" aria-label="Logo IVES">
-                <!-- Escudo izquierdo -->
-                <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
-                <!-- Cuadros pixelados del escudo -->
-                <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
-                <rect x="46" y="42" width="9" height="9" fill="#ffffff"/>
-                <rect x="46" y="56" width="9" height="9" fill="#ffffff"/>
-                <rect x="34" y="35" width="9" height="9" fill="#ffffff"/>
-                <rect x="34" y="49" width="9" height="9" fill="#ffffff"/>
-                <rect x="23" y="42" width="8" height="8" fill="#ffffff"/>
-                <!-- Letra I -->
-                <rect x="59" y="26" width="14" height="58" fill="#ffffff"/>
-                <!-- Letra V + acento -->
-                <polygon points="76,36 90,36 99,66 111,36 125,36 105,84 92,84" fill="#ffffff"/>
-                <polygon points="113,12 126,12 117,29 105,29" fill="#ffffff"/>
-                <!-- Letra e -->
-                <path d="M123 60 C123 44 134 35 148 35 C162 35 171 44 171 59 V64 H136 C137 71 142 75 149 75 C154 75 158 73 161 70 L170 77 C165 82 157 85 148 85 C133 85 123 75 123 60 Z M136 55 H158 C157 49 153 45 148 45 C142 45 137 49 136 55 Z" fill="#ffffff"/>
-                <!-- Letra S -->
-                <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
-              </svg>
+          <div class="lienzo-credencial">
+            <!-- Fondo plantilla (por defecto usa la plantilla oficial IVES con ondas diagonales y cabecera azul curva) -->
+            <img
+              [src]="fondoFrente"
+              class="img-fondo-plantilla"
+              alt="Plantilla frontal"
+              draggable="false"
+              (error)="onErrorImagen($event)">
 
-              <div class="textos-centro-d2">
-                <span class="titulo-ives-d2">UNIVERSIDAD IVES</span>
-                <span class="subtitulo-ives-d2">CREDENCIAL ESCOLAR OFICIAL</span>
-              </div>
-            </div>
-          }
+            <div class="capa-datos-frente">
+              <!-- RECUADRO VACÍO PARA FOTOGRAFÍA -->
+              <div class="contenedor-foto foto-vacia" aria-label="Espacio para fotografía"></div>
 
-          <div class="capa-datos-frente">
-            <div class="contenedor-foto">
-              @if (fotoPreview()) {
-                  <img [src]="fotoPreview()" class="foto-estudiante" alt="Fotografía del personal" draggable="false" (error)="onErrorImagen($event)">
-              }
-            </div>
-
-            <div class="bloque-textos-frente">
-              <div class="identidad-frente">
-                <div class="etiqueta-rol">{{ persona.tipo_personal.toUpperCase() }}</div>
+              <div class="bloque-textos-frente">
                 <div class="nombre-alumno">{{ persona.nombre }}</div>
-              </div>
-              <div class="matricula-alumno">
-                <span class="matricula-prefijo">Clave:</span>
-                {{ persona.clave }}
-              </div>
-              <div class="matricula-alumno numero-empleado">
-                <span class="matricula-prefijo">Núm. empleado:</span>
-                {{ persona.num_empleado }}
-              </div>
-              <div class="carrera-alumno">{{ persona.puesto }}</div>
-              <div class="rvoe-alumno">{{ persona.sede }}</div>
-              <div class="bloque-vigencia">
-                <span class="vigencia-titulo">VIGENCIA:</span>
-                <span class="vigencia-valor">{{ vigencia() }}</span>
+                <div class="carrera-alumno">{{ persona.puesto }}</div>
               </div>
             </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- REVERSO -->
-      <article class="credencial-card" [class.card-horizontal]="orientacion() === 'HORIZONTAL'">
-        <div class="cred-header no-print">Reverso</div>
+        <!-- ==================== REVERSO ==================== -->
+        <article class="credencial-card" [class.card-horizontal]="orientacion() === 'HORIZONTAL'">
+          <div class="cred-header no-print">Reverso</div>
 
-        <div class="lienzo-credencial">
-          <img [src]="fondoReverso" class="img-fondo-plantilla" alt="Plantilla reversa" draggable="false" (error)="onErrorImagen($event)">
+          <div class="lienzo-credencial">
+            <div class="capa-datos-reverso">
 
-          <div class="capa-datos-reverso">
-            <!-- Parche limpio que oculta la firma vieja incrustada en la plantilla vertical -->
-            <div class="parche-firma-anterior" aria-hidden="true"></div>
+              <!-- ZONA SUPERIOR: TABLA VIGENCIA (IZQ) + ACREDITACIÓN Y FIRMA (DER) -->
+              <div class="zona-superior-reverso">
 
-            <!-- Cabecera institucional en blanco y negro solo en modo horizontal -->
-            @if (orientacion() === 'HORIZONTAL') {
-              <div class="cabecera-horizontal-reverso">
-                <span class="sub-ives-horizontal">Incorporada a la SEP y SEV</span>
-              </div>
-            }
+                <!-- COLUMNA IZQUIERDA: VIGENCIA -->
+                <div class="tabla-vigencia-niveles">
+                  <div class="vigencia-encabezado">VIGENCIA</div>
 
-            <div class="columna-izq-reverso">
-              <div class="vigencia-reverso">
-                <span>VIGENCIA</span>
-                <strong>{{ vigencia() }}</strong>
-              </div>
-              <p class="texto-acreditacion">
-                Esta credencial lo acredita como {{ persona.puesto }}<br>
-                del Bachillerato y la Universidad IVES
-              </p>
+                  <!-- BACHILLERATO -->
+                  <div class="grupo-nivel">
+                    <div class="celdas-periodos">
+                      <div class="celda-periodo">AGO {{ anioBase() }}<br>ENE {{ anioBase() + 1 }}</div>
+                      <div class="celda-periodo">FEB {{ anioBase() + 1 }}<br>JUL {{ anioBase() + 1 }}</div>
+                    </div>
+                    <span class="etiqueta-nivel-vertical">BACHILLERATO</span>
+                  </div>
 
-              <div class="bloque-firma">
-                <img
-                  [src]="firmaAutoridad"
-                  class="img-firma-autoridad"
-                  alt="Firma de Dr. Andoni Luna Gómez"
-                  draggable="false"
-                  (error)="onErrorImagen($event)">
-                <div class="autoridad-nombre">
-                  Dr. Andoni Luna Gómez
+                  <!-- LICENCIATURA -->
+                  <div class="grupo-nivel">
+                    <div class="celdas-periodos">
+                      <div class="celda-periodo">SEP {{ anioBase() }}<br>DIC {{ anioBase() }}</div>
+                      <div class="celda-periodo">ENE {{ anioBase() + 1 }}<br>ABR {{ anioBase() + 1 }}</div>
+                      <div class="celda-periodo">MAY {{ anioBase() + 1 }}<br>AGO {{ anioBase() + 1 }}</div>
+                    </div>
+                    <span class="etiqueta-nivel-vertical">LICENCIATURA</span>
+                  </div>
+
+                  <!-- POSGRADO -->
+                  <div class="grupo-nivel">
+                    <div class="celdas-periodos">
+                      <div class="celda-periodo">SEP {{ anioBase() }}<br>FEB {{ anioBase() + 1 }}</div>
+                      <div class="celda-periodo">MAR {{ anioBase() + 1 }}<br>AGO {{ anioBase() + 1 }}</div>
+                    </div>
+                    <span class="etiqueta-nivel-vertical">POSGRADO</span>
+                  </div>
                 </div>
-                <div class="autoridad-cargo">Vicerrector de Administración y Finanzas</div>
-              </div>
-            </div>
 
-            <div class="columna-der-reverso">
-              <!-- CÓDIGO DE BARRAS O CÓDIGO QR REAL -->
-              <div class="contenedor-codigo-barras">
-                @if (tipoCodigo() === 'BARRAS') {
-                  <img [src]="codigoBarras()" class="img-codigo-barras" alt="Código de barras" draggable="false" (error)="onErrorImagen($event)">
-                  <span class="codigo-num">{{ persona.clave }}</span>
-                } @else {
-                  <img
-                    [src]="qrDataUrl()"
-                    crossorigin="anonymous"
-                    class="img-qr-credencial"
-                    alt="Código QR {{ persona.clave }}"
-                    draggable="false"
-                    (error)="onErrorImagen($event)">
-                }
+                <!-- COLUMNA DERECHA: ACREDITACIÓN Y FIRMA -->
+                <div class="columna-acreditacion-firma">
+                  <p class="texto-acreditacion">
+                    Esta credencial lo acredita como<br>
+                    <strong>{{ persona.puesto }}</strong> del<br>
+                    Bachillerato y la Universidad IVES
+                  </p>
+
+                  @if (vigencia() !== '—') {
+                    <div class="badge-vigencia-activa">{{ vigencia() }}</div>
+                  }
+
+                  <div class="bloque-firma">
+                    <img
+                      [src]="firmaAutoridad"
+                      class="img-firma-autoridad"
+                      alt="Firma de Dr. Andoni Luna Gómez"
+                      draggable="false"
+                      (error)="onErrorImagen($event)">
+                    <div class="autoridad-nombre">Dr. Andoni Luna Gómez</div>
+                    <div class="autoridad-cargo">
+                      Vicerrector de<br>Administración y Finanzas
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div class="info-emergencia">
-                <p class="emergencia-titulo">En caso de emergencia llamar al:</p>
-                <strong class="emergencia-tel">{{ persona.telefono_emergencia }}</strong>
-                @if (orientacion() === 'VERTICAL') {
-                  <p class="direccion-txt">Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver.</p>
-                  <p class="direccion-txt">Tel. (228) 812.34.56</p>
-                }
-              </div>
-            </div>
+              <!-- ZONA INFERIOR: CÓDIGO DE BARRAS / QR + EMERGENCIA + CONTACTO -->
+              <div class="zona-inferior-reverso">
+                <div class="contenedor-codigo-barras">
+                  @if (tipoCodigo() === 'BARRAS') {
+                    <img
+                      [src]="codigoBarras()"
+                      class="img-codigo-barras"
+                      alt="Código de barras {{ codigoCompuesto() }}"
+                      draggable="false"
+                      (error)="onErrorImagen($event)">
+                    <span class="codigo-num">{{ codigoCompuesto() }}</span>
+                  } @else {
+                    <img
+                      [src]="qrDataUrl()"
+                      crossorigin="anonymous"
+                      class="img-qr-credencial"
+                      alt="Código QR {{ codigoCompuesto() }}"
+                      draggable="false"
+                      (error)="onErrorImagen($event)">
+                    <span class="codigo-num-qr">{{ codigoCompuesto() }}</span>
+                  }
+                </div>
 
-            <!-- Dirección extendida a lo largo en modo horizontal (arriba de la línea gris) -->
-            @if (orientacion() === 'HORIZONTAL') {
-              <div class="barra-direccion-horizontal">
-                Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver. &bull; Tel. (228) 812.34.56
+                <div class="info-emergencia">
+                  <p class="emergencia-titulo">En caso de emergencia llamar al:</p>
+                  <strong class="emergencia-tel">{{ persona.telefono_emergencia }}</strong>
+                  <p class="direccion-txt">Azueta No. 34 Zona Centro C.P. 91000</p>
+                  <p class="direccion-txt">Xalapa, Ver. Tel. (228) 812.34.56</p>
+                  <p class="contacto-txt">www.ives.edu.mx</p>
+                  <p class="contacto-txt">informes&#64;ives.edu.mx</p>
+                </div>
               </div>
-            }
 
-            <!-- Contacto en esquinas debajo de la línea -->
-            <div class="pie-contacto-esquinas">
-              <span>www.ives.edu.mx</span>
-              <span>informes&#64;ives.edu.mx</span>
             </div>
           </div>
-        </div>
-      </article>
-    </div>
-  </main>
+        </article>
+      </div>
+    </main>
 
-  <aside class="seccion-controles no-print">
-    <div class="etiqueta-estado">IMPRESIÓN CREDENCIAL</div>
+    <!-- ==================== CONTROLES LATERALES ==================== -->
+    <aside class="seccion-controles no-print">
+      <div class="etiqueta-estado">IMPRESIÓN CREDENCIAL</div>
 
-    <!-- SELECTOR DE ORIENTACIÓN: VERTICAL / HORIZONTAL -->
-    <div class="selector-orientacion" role="group" aria-label="Orientación de credencial">
-      <button
-        type="button"
-        class="btn-orientacion"
-        [class.orientacion-activa]="orientacion() === 'VERTICAL'"
-        (click)="cambiarOrientacion('VERTICAL')">
-        <span class="icono-orientacion icono-vert"></span>
-        Vertical
-      </button>
-      <button
-        type="button"
-        class="btn-orientacion"
-        [class.orientacion-activa]="orientacion() === 'HORIZONTAL'"
-        (click)="cambiarOrientacion('HORIZONTAL')">
-        <span class="icono-orientacion icono-horiz"></span>
-        Horizontal
-      </button>
-    </div>
-
-    <button
-      type="button"
-      class="btn-accion"
-      [disabled]="persona.activo === false"
-      (click)="imprimirCredencial()">
-      IMPRIMIR CREDENCIAL
-    </button>
-    @if (persona.activo === false) {
-      <p class="aviso-impresion-bloqueada" role="status">
-        La impresión está bloqueada porque el personal está dado de baja.
-      </p>
-    }
-    <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">CAMBIAR VIGENCIA</button>
-
-    @if (panelActivo() === 'VIGENCIA') {
-      <section class="panel-formatos">
-        <p class="titulo-formatos">Nueva vigencia (Ej. AGO 2028)</p>
-        <div class="fila-input-vigencia">
-          <input #inputVigencia type="text" class="input-vigencia" [value]="vigencia()"
-                 (keyup.enter)="actualizarVigencia(inputVigencia.value)">
-          <button type="button" class="btn-aplicar-vigencia" (click)="actualizarVigencia(inputVigencia.value)">OK</button>
-        </div>
-      </section>
-    }
-
-    <div class="botones-secundarios">
-      <button type="button" class="btn-mitad" (click)="togglePanel('FORMATOS')">CAMBIAR FORMATO</button>
-      <button
-        type="button"
-        class="btn-mitad"
-        [class.btn-cerrar-activo]="panelActivo() === 'AGREGAR_FORMATO'"
-        (click)="togglePanel('AGREGAR_FORMATO')">
-        {{ panelActivo() === 'AGREGAR_FORMATO' ? 'CERRAR FORMATO' : 'AGREGAR FORMATO' }}
-      </button>
-    </div>
-
-    <!-- PANEL: SELECCIONAR O EDITAR CUALQUIER FORMATO -->
-    @if (panelActivo() === 'FORMATOS') {
-      <section class="panel-formatos">
-        <p class="titulo-formatos">Seleccione el diseño ({{ orientacion() === 'VERTICAL' ? 'Vertical' : 'Horizontal' }})</p>
-        <div class="rejilla-formatos">
-          @for (item of formatosFiltrados(); track item.id) {
-            <button
-              type="button"
-              class="formato-item"
-              [class.activo]="formatoActivoId() === item.id"
-              (click)="seleccionarFormato(item)">
-              {{ item.nombre }}
-            </button>
-          }
-        </div>
-
-        <button type="button" class="btn-editar-formato" (click)="iniciarEdicionFormatoActivo()">
-          &#9998; Editar diseño seleccionado
+      <div class="selector-orientacion" role="group" aria-label="Orientación de credencial">
+        <button
+          type="button"
+          class="btn-orientacion"
+          [class.orientacion-activa]="orientacion() === 'VERTICAL'"
+          (click)="cambiarOrientacion('VERTICAL')">
+          <span class="icono-orientacion icono-vert"></span>
+          Vertical
         </button>
-      </section>
-    }
+        <button
+          type="button"
+          class="btn-orientacion"
+          [class.orientacion-activa]="orientacion() === 'HORIZONTAL'"
+          (click)="cambiarOrientacion('HORIZONTAL')">
+          <span class="icono-orientacion icono-horiz"></span>
+          Horizontal
+        </button>
+      </div>
 
-    <!-- PANEL: AGREGAR O EDITAR FORMATO (SOLO FRENTE) -->
-    @if (panelActivo() === 'AGREGAR_FORMATO') {
-      <section class="panel-formatos panel-nuevo-formato">
-        <div class="header-nuevo-formato">
-          <span class="titulo-formatos">
-            {{ editandoFormatoId() ? 'Editar diseño' : 'Crear nuevo diseño' }}
-          </span>
-          <span class="badge-medida">
-            {{ orientacion() === 'VERTICAL' ? '54 × 86 mm' : '86 × 54 mm' }}
-          </span>
-        </div>
+      <button
+        type="button"
+        class="btn-accion"
+        [disabled]="persona.activo === false"
+        (click)="imprimirCredencial()">
+        IMPRIMIR CREDENCIAL
+      </button>
 
-        <div class="campo-grupo">
-          <label class="label-campo" for="nombreFormato">Nombre del diseño</label>
-          <input
-            id="nombreFormato"
-            type="text"
-            class="input-nombre-formato"
-            placeholder="Ej. Licenciatura 2026"
-            [value]="nuevoNombreFormato()"
-            (input)="nuevoNombreFormato.set($any($event.target).value)">
-        </div>
+      @if (persona.activo === false) {
+        <p class="aviso-impresion-bloqueada" role="status">
+          La impresión está bloqueada porque el personal está dado de baja.
+        </p>
+      }
 
-        <!-- ZONA DE CARGA: SOLO FRENTE -->
-        <div class="campo-grupo">
-          <div class="fila-label-estado">
-            <span class="label-campo">Plantilla Frente ({{ orientacion() === 'VERTICAL' ? 'Vertical' : 'Horizontal' }})</span>
-            <span class="tag-obligatorio">Requerido</span>
+      <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">CAMBIAR VIGENCIA</button>
+
+      @if (panelActivo() === 'VIGENCIA') {
+        <section class="panel-formatos">
+          <p class="titulo-formatos">Año base o vigencia (Ej. 2026 o AGO 2028)</p>
+          <div class="fila-input-vigencia">
+            <input
+              #inputVigencia
+              type="text"
+              class="input-vigencia"
+              [value]="vigencia() === '—' ? anioBase() : vigencia()"
+              (keyup.enter)="actualizarVigencia(inputVigencia.value)">
+            <button type="button" class="btn-aplicar-vigencia" (click)="actualizarVigencia(inputVigencia.value)">OK</button>
+          </div>
+        </section>
+      }
+
+      <div class="botones-secundarios">
+        <button type="button" class="btn-mitad" (click)="togglePanel('FORMATOS')">CAMBIAR FORMATO</button>
+        <button
+          type="button"
+          class="btn-mitad"
+          [class.btn-cerrar-activo]="panelActivo() === 'AGREGAR_FORMATO'"
+          (click)="togglePanel('AGREGAR_FORMATO')">
+          {{ panelActivo() === 'AGREGAR_FORMATO' ? 'CERRAR FORMATO' : 'AGREGAR FORMATO' }}
+        </button>
+      </div>
+
+      @if (panelActivo() === 'FORMATOS') {
+        <section class="panel-formatos">
+          <p class="titulo-formatos">Seleccione el diseño ({{ orientacion() === 'VERTICAL' ? 'Vertical' : 'Horizontal' }})</p>
+          <div class="rejilla-formatos">
+            @for (item of formatosFiltrados(); track item.id) {
+              <button
+                type="button"
+                class="formato-item"
+                [class.activo]="formatoActivoId() === item.id"
+                (click)="seleccionarFormato(item)">
+                {{ item.nombre }}
+              </button>
+            }
           </div>
 
-          <label
-            class="dropzone-card"
-            [class.dropzone-activa]="arrastrandoSobreFrente()"
-            [class.dropzone-cargada]="nuevoFrenteBase64()"
-            (dragover)="onDragOver($event)"
-            (dragleave)="onDragLeave($event)"
-            (drop)="onDropArchivo($event)">
+          <button type="button" class="btn-editar-formato" (click)="iniciarEdicionFormatoActivo()">
+            &#9998; Editar diseño seleccionado
+          </button>
+        </section>
+      }
 
+      @if (panelActivo() === 'AGREGAR_FORMATO') {
+        <section class="panel-formatos panel-nuevo-formato">
+          <div class="header-nuevo-formato">
+            <span class="titulo-formatos">
+              {{ editandoFormatoId() ? 'Editar diseño' : 'Crear nuevo diseño' }}
+            </span>
+            <span class="badge-medida">
+              {{ orientacion() === 'VERTICAL' ? '54 × 86 mm' : '86 × 54 mm' }}
+            </span>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="label-campo" for="nombreFormato">Nombre del diseño</label>
             <input
-              type="file"
-              class="input-file-oculto"
-              accept="image/png, image/jpeg, image/webp"
-              (change)="onArchivoSeleccionado($event)">
+              id="nombreFormato"
+              type="text"
+              class="input-nombre-formato"
+              placeholder="Ej. Docente 2026"
+              [value]="nuevoNombreFormato()"
+              (input)="nuevoNombreFormato.set($any($event.target).value)">
+          </div>
 
-            @if (!nuevoFrenteBase64()) {
-              <div class="dropzone-vacia">
-                <span class="icono-subida">&#8679;</span>
-                <div class="textos-dropzone">
-                  <strong>Subir imagen frontal</strong>
-                  <span>Haz clic o arrastra PNG / JPG</span>
+          <div class="campo-grupo">
+            <div class="fila-label-estado">
+              <span class="label-campo">Plantilla Frente ({{ orientacion() === 'VERTICAL' ? 'Vertical' : 'Horizontal' }})</span>
+              <span class="tag-obligatorio">Requerido</span>
+            </div>
+
+            <label
+              class="dropzone-card"
+              [class.dropzone-activa]="arrastrandoSobreFrente()"
+              [class.dropzone-cargada]="nuevoFrenteBase64()"
+              (dragover)="onDragOver($event)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDropArchivo($event)">
+
+              <input
+                type="file"
+                class="input-file-oculto"
+                accept="image/png, image/jpeg, image/webp"
+                (change)="onArchivoSeleccionado($event)">
+
+              @if (!nuevoFrenteBase64()) {
+                <div class="dropzone-vacia">
+                  <span class="icono-subida">&#8679;</span>
+                  <div class="textos-dropzone">
+                    <strong>Subir imagen frontal</strong>
+                    <span>Haz clic o arrastra PNG / JPG</span>
+                  </div>
                 </div>
-              </div>
-            } @else {
-              <div class="dropzone-preview">
-                <img [src]="nuevoFrenteBase64()" alt="Vista previa frente" class="miniatura-plantilla">
-                <div class="info-archivo">
-                  <span class="nombre-archivo">{{ nombreArchivoFrente() }}</span>
-                  <span class="estado-listo">&#10003; Lista para usar</span>
+              } @else {
+                <div class="dropzone-preview">
+                  <img [src]="nuevoFrenteBase64()" alt="Vista previa frente" class="miniatura-plantilla">
+                  <div class="info-archivo">
+                    <span class="nombre-archivo">{{ nombreArchivoFrente() }}</span>
+                    <span class="estado-listo">&#10003; Lista para usar</span>
+                  </div>
+                  <button type="button" class="btn-quitar-img" title="Quitar imagen" (click)="quitarImagen($event)">&#10005;</button>
                 </div>
-                <button type="button" class="btn-quitar-img" title="Quitar imagen" (click)="quitarImagen($event)">&#10005;</button>
-              </div>
-            }
-          </label>
-        </div>
+              }
+            </label>
+          </div>
 
-        @if (errorFormularioFormato()) {
-          <div class="alerta-error-formato">&#9888; {{ errorFormularioFormato() }}</div>
-        }
+          @if (errorFormularioFormato()) {
+            <div class="alerta-error-formato">&#9888; {{ errorFormularioFormato() }}</div>
+          }
 
-        <div class="acciones-nuevo-formato">
-          <button type="button" class="btn-cancelar-formato" (click)="cerrarFormularioFormato()">Cerrar</button>
-          <button type="button" class="btn-accion btn-guardar-formato" [disabled]="guardando()" (click)="guardarFormato()">
-            {{ guardando() ? 'Guardando...' : (editandoFormatoId() ? 'Actualizar diseño' : 'Guardar diseño') }}
+          <div class="acciones-nuevo-formato">
+            <button type="button" class="btn-cancelar-formato" (click)="cerrarFormularioFormato()">Cerrar</button>
+            <button type="button" class="btn-accion btn-guardar-formato" [disabled]="guardando()" (click)="guardarFormato()">
+              {{ guardando() ? 'Guardando...' : (editandoFormatoId() ? 'Actualizar diseño' : 'Guardar diseño') }}
+            </button>
+          </div>
+        </section>
+      }
+
+      <section class="panel-codigos" aria-label="Tipo de código">
+        <p class="titulo-formatos">Códigos</p>
+        <div class="rejilla-codigos">
+          <button
+            type="button"
+            class="opcion-codigo"
+            [class.codigo-activo]="tipoCodigo() === 'QR'"
+            (click)="alternarCodigo('QR')">
+            QR
+          </button>
+          <button
+            type="button"
+            class="opcion-codigo"
+            [class.codigo-activo]="tipoCodigo() === 'BARRAS'"
+            (click)="alternarCodigo('BARRAS')">
+            ||||||||||
           </button>
         </div>
       </section>
-    }
-
-    <!-- PANEL: SELECCIÓN DE CÓDIGOS -->
-    <section class="panel-codigos" aria-label="Tipo de código">
-      <p class="titulo-formatos">Códigos</p>
-      <div class="rejilla-codigos">
-        <button
-          type="button"
-          class="opcion-codigo"
-          [class.codigo-activo]="tipoCodigo() === 'QR'"
-          (click)="alternarCodigo('QR')">
-          QR
-        </button>
-        <button
-          type="button"
-          class="opcion-codigo"
-          [class.codigo-activo]="tipoCodigo() === 'BARRAS'"
-          (click)="alternarCodigo('BARRAS')">
-          ||||||||||
-        </button>
-      </div>
-    </section>
-  </aside>
+    </aside>
   }
 
   @if (advertenciaBajaVisible()) {

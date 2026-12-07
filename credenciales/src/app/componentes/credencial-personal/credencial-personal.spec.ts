@@ -8,13 +8,14 @@ import { CredencialPersonal } from './credencial-personal';
 describe('CredencialPersonal', () => {
   let componente: CredencialPersonal;
   let fixture: ComponentFixture<CredencialPersonal>;
-  const personal: Personal = {
+
+  const personal = {
     id_personal: 1,
     clave: 'PF0324',
     num_empleado: '041344',
     nombre: 'RICO POZOS ROXANA',
     cedula_fiscal: 'RIPR710801QZ8',
-    tipo_personal: 'Docente',
+    tipo_personal: 'DOCENTE',
     puesto: 'Prestador de Servicios Profesionales Docentes',
     especialidad: 'Licenciatura en Derecho',
     departamento: 'Dirección de Licenciaturas',
@@ -23,7 +24,7 @@ describe('CredencialPersonal', () => {
     fotografia: 'sin_foto.jpg',
     telefono_emergencia: '1867081',
     activo: true
-  };
+  } as unknown as Personal;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -46,5 +47,26 @@ describe('CredencialPersonal', () => {
     expect(fixture.nativeElement.textContent).toContain('RICO POZOS ROXANA');
     expect(fixture.nativeElement.textContent).toContain('VIGENCIA');
     expect(fixture.nativeElement.textContent).toContain('RIPR-PF0324');
+  });
+
+  it('renders an empty photo frame without an img tag inside', () => {
+    const fotoCaja: HTMLElement | null = fixture.nativeElement.querySelector('.contenedor-foto.foto-vacia');
+    expect(fotoCaja).toBeTruthy();
+    expect(fotoCaja?.querySelector('img')).toBeNull();
+  });
+
+  it('switches orientation between VERTICAL and HORIZONTAL', () => {
+    expect(componente.orientacion()).toBe('VERTICAL');
+    componente.cambiarOrientacion('HORIZONTAL');
+    fixture.detectChanges();
+    expect(componente.orientacion()).toBe('HORIZONTAL');
+    expect(fixture.nativeElement.querySelector('.credenciales-grid.modo-horizontal')).toBeTruthy();
+  });
+
+  it('switches between BARRAS and QR code modes', () => {
+    expect(componente.tipoCodigo()).toBe('BARRAS');
+    componente.alternarCodigo('QR');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.img-qr-credencial')).toBeTruthy();
   });
 });
