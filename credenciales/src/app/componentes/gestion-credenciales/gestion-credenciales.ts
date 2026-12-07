@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { timeout } from 'rxjs/operators';
 import { Alumno, EstatusAlumno } from '../../models/alumno';
 import { AlumnoService } from '../../services/alumno.service';
+import { MenuModulos } from '../menu-modulos/menu-modulos';
 
 type FiltroEstatus = 'Todos' | EstatusAlumno;
 
 @Component({
   selector: 'app-gestion-credenciales',
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, MenuModulos],
   templateUrl: './gestion-credenciales.html',
   styleUrl: './gestion-credenciales.css'
 })

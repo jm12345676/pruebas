@@ -1,8 +1,8 @@
 <main class="pagina-personal">
   <header class="barra-superior">
     <div class="titulo-bloque">
-      <h1>Control de credenciales</h1>
-      <p>Gestión de personal</p>
+      <h1>{{ esModoMaestros() ? 'Maestros' : 'Personal' }}</h1>
+      <p>{{ esModoMaestros() ? 'Gestión de maestros' : 'Gestión de personal' }}</p>
     </div>
 
     <label class="buscador">
@@ -12,34 +12,7 @@
       <input type="search" [(ngModel)]="filtroTexto" placeholder="Buscar por nombre, clave o núm. empleado" aria-label="Buscar personal">
     </label>
 
-    <div class="acciones-superiores">
-      <button type="button" class="btn-oscuro" (click)="abrirCrear()">
-        <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="4"/>
-          <line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
-        </svg>
-        Crear personal
-      </button>
-
-      <a routerLink="/inicio" class="btn-oscuro">
-        <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-          <circle cx="9" cy="7" r="4"/>
-          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-        </svg>
-        Gestión de alumnos
-      </a>
-
-      <a class="btn-oscuro btn-animado" routerLink="/bitacora">
-        <svg viewBox="0 0 24 24" class="icono">
-          <rect x="5" y="4" width="14" height="17" rx="2"/>
-          <line x1="9" y1="9" x2="15" y2="9"/>
-          <polyline points="9,15 11,17 15,13"/>
-        </svg>
-        Ver bitácora
-      </a>
-
-    </div>
+    <app-menu-modulos />
   </header>
 
   <section class="barra-filtros" aria-label="Filtros de personal">
@@ -50,6 +23,18 @@
                 (click)="filtroEstatus = est">{{ est }}</button>
       }
     </div>
+
+    @if (!esModoMaestros()) {
+      <span class="separador-filtros" aria-hidden="true"></span>
+
+      <div class="grupo-pills" role="group" aria-label="Filtrar por tipo de personal">
+        @for (tipo of tipoFiltro; track tipo) {
+          <button type="button" class="pill" [class.activa]="filtroTipo === tipo"
+                  [attr.aria-pressed]="filtroTipo === tipo"
+                  (click)="filtroTipo = tipo">{{ nombreFiltro(tipo) }}</button>
+        }
+      </div>
+    }
 
     <span class="separador-filtros" aria-hidden="true"></span>
 
@@ -67,13 +52,17 @@
     <p class="mensaje error" role="alert">{{ error() }}</p>
   }
 
-  <section class="tabla-contenedor" aria-label="Lista del personal">
+  <section class="tabla-contenedor" [attr.aria-label]="esModoMaestros() ? 'Lista de maestros' : 'Lista del personal'">
     <table>
       <thead>
         <tr>
           <th class="c-clave">Clave</th>
           <th class="c-nombre">Nombre</th>
-          <th class="c-tipo">Tipo</th>
+          @if (esModoMaestros()) {
+            <th class="c-especialidad">Especialidad</th>
+          } @else {
+            <th class="c-tipo">Tipo</th>
+          }
           <th class="c-puesto">Puesto</th>
           <th class="c-estatus">Estatus</th>
           <th class="c-acciones">Acciones</th>
@@ -84,11 +73,15 @@
           <tr>
             <td class="celda-clave">{{ personal.clave }}</td>
             <td class="celda-nombre">{{ personal.nombre }}</td>
-            <td>
-              <span class="badge-tipo" [attr.data-tipo]="personal.tipo_personal.toLowerCase()">
-                {{ personal.tipo_personal }}
-              </span>
-            </td>
+            @if (esModoMaestros()) {
+              <td class="celda-especialidad">{{ personal.especialidad }}</td>
+            } @else {
+              <td>
+                <span class="badge-tipo" [attr.data-tipo]="personal.tipo_personal.toLowerCase()">
+                  {{ personal.tipo_personal }}
+                </span>
+              </td>
+            }
             <td class="celda-puesto">{{ personal.puesto }}</td>
             <td>
               @if (personal.activo) {
@@ -134,11 +127,11 @@
           <tr>
             <td colspan="6" class="estado-vacio">
               @if (cargando()) {
-                Cargando personal...
-              } @else if (personalLista().length === 0) {
-                Aún no hay registros de personal.
+                Cargando {{ esModoMaestros() ? 'maestros' : 'personal' }}...
+              } @else if (personalDelModo().length === 0) {
+                Aún no hay registros de {{ esModoMaestros() ? 'maestros' : 'personal' }}.
               } @else {
-                No hay personal que coincida con los filtros seleccionados.
+                No hay {{ esModoMaestros() ? 'maestros' : 'personal' }} que coincida con los filtros seleccionados.
               }
             </td>
           </tr>
@@ -154,7 +147,11 @@
         <header class="modal-cabecera">
           <span class="modal-icono" aria-hidden="true">✦</span>
           <div>
-            <h2 id="modal-personal-titulo">{{ editandoId === null ? 'Crear personal' : 'Editar personal' }}</h2>
+            <h2 id="modal-personal-titulo">
+              {{ editandoId === null
+                ? (esModoMaestros() ? 'Crear maestro' : 'Crear personal')
+                : (esModoMaestros() ? 'Editar maestro' : 'Editar personal') }}
+            </h2>
             <p>Información general, rol institucional y adscripción.</p>
           </div>
           <button type="button" class="btn-cerrar" aria-label="Cerrar" [disabled]="guardando()" (click)="cerrarModal()">×</button>
@@ -177,14 +174,16 @@
             <span>Cédula fiscal (RFC)</span>
             <input name="cedula_fiscal" [(ngModel)]="personalForm.cedula_fiscal" maxlength="20" placeholder="Ej. RIPR710801QZ8" required>
           </label>
-          <label>
-            <span>Tipo de personal</span>
-            <select name="tipo_personal" [(ngModel)]="personalForm.tipo_personal">
-              @for (tipo of tiposPersonal; track tipo) {
-                <option [value]="tipo">{{ tipo }}</option>
-              }
-            </select>
-          </label>
+          @if (!esModoMaestros()) {
+            <label>
+              <span>Tipo de personal</span>
+              <select name="tipo_personal" [(ngModel)]="personalForm.tipo_personal">
+                @for (tipo of tiposPersonal(); track tipo) {
+                  <option [value]="tipo">{{ tipo }}</option>
+                }
+              </select>
+            </label>
+          }
 
           <div class="campo-completo campo-puesto">
             <span class="etiqueta-campo">Puesto específico</span>

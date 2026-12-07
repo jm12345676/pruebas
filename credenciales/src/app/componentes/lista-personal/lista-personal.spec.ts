@@ -1,36 +1,49 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Personal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
 import { ListaPersonal } from './lista-personal';
 
+const personal: Personal = {
+  id_personal: 1,
+  clave: 'PF0324',
+  num_empleado: '041344',
+  nombre: 'RICO POZOS ROXANA',
+  cedula_fiscal: 'RIPR710801QZ8',
+  tipo_personal: 'Administrativo',
+  puesto: 'Auxiliar Administrativo',
+  especialidad: 'Administración',
+  departamento: 'Administración',
+  sede: 'Xalapa',
+  nivel: 'N/A',
+  fotografia: 'sin_foto.jpg',
+  telefono_emergencia: '1867081',
+  activo: true
+};
+
+const maestro: Personal = {
+  ...personal,
+  id_personal: 2,
+  clave: 'MA0324',
+  num_empleado: '041345',
+  nombre: 'DOCENTE DE PRUEBA',
+  tipo_personal: 'Maestro',
+  puesto: 'Catedrático',
+  especialidad: 'Matemáticas'
+};
+
 describe('ListaPersonal', () => {
   let componente: ListaPersonal;
   let fixture: ComponentFixture<ListaPersonal>;
-  const personal: Personal = {
-    id_personal: 1,
-    clave: 'PF0324',
-    num_empleado: '041344',
-    nombre: 'RICO POZOS ROXANA',
-    cedula_fiscal: 'RIPR710801QZ8',
-    tipo_personal: 'Maestro',
-    puesto: 'Prestador de Servicios Profesionales Docentes',
-    especialidad: 'Licenciatura en Derecho',
-    departamento: 'Dirección de Licenciaturas',
-    sede: 'Xalapa',
-    nivel: 'N/A',
-    fotografia: 'sin_foto.jpg',
-    telefono_emergencia: '1867081',
-    activo: true
-  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ListaPersonal],
       providers: [
-        { provide: PersonalService, useValue: { getAll: () => of([personal]) } },
-        provideRouter([])
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { data: of({ modo: 'personal' }) } },
+        { provide: PersonalService, useValue: { getAll: () => of([personal, maestro]) } }
       ]
     }).compileComponents();
 
@@ -40,8 +53,58 @@ describe('ListaPersonal', () => {
     await fixture.whenStable();
   });
 
-  it('creates and displays the personal list', () => {
+  it('muestra solo personal no docente y usa Administrativo por defecto', () => {
     expect(componente).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('RICO POZOS ROXANA');
+    expect(fixture.nativeElement.textContent).not.toContain('DOCENTE DE PRUEBA');
+    expect(componente.esModoMaestros()).toBe(false);
+    componente.abrirCrear();
+    fixture.detectChanges();
+    expect(componente.personalForm.tipo_personal).toBe('Administrativo');
+    const nodosTipo = fixture.nativeElement.querySelectorAll(
+      'select[name="tipo_personal"] option'
+    ) as NodeListOf<HTMLOptionElement>;
+    const opcionesTipo = Array.from(nodosTipo).map(opcion => opcion.textContent?.trim());
+    expect(opcionesTipo).toEqual([
+      'Administrativo',
+      'Intendente',
+      'Directivo',
+      'Prefectura',
+      'Mantenimiento'
+    ]);
+  });
+});
+
+describe('ListaPersonal en modo maestros', () => {
+  let componente: ListaPersonal;
+  let fixture: ComponentFixture<ListaPersonal>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ListaPersonal],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { data: of({ modo: 'maestros' }) } },
+        { provide: PersonalService, useValue: { getAll: () => of([personal, maestro]) } }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ListaPersonal);
+    componente = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('muestra solo maestros y fija ese tipo al crear', () => {
+    expect(componente.esModoMaestros()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('DOCENTE DE PRUEBA');
+    expect(fixture.nativeElement.textContent).not.toContain('RICO POZOS ROXANA');
+    expect(fixture.nativeElement.querySelector('thead').textContent).toContain('Especialidad');
+    expect(fixture.nativeElement.querySelector('thead').textContent).not.toContain('Tipo');
+    expect(fixture.nativeElement.querySelectorAll('.grupo-pills').length).toBe(1);
+    componente.abrirCrear();
+    fixture.detectChanges();
+    expect(componente.personalForm.tipo_personal).toBe('Maestro');
+    expect(fixture.nativeElement.querySelector('select[name="tipo_personal"]')).toBeNull();
   });
 });
