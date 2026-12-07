@@ -83,6 +83,7 @@
 .acciones-header {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 14px;
   margin-left: auto;
@@ -489,8 +490,8 @@ a.btn-oscuro {
   }
 
   .acciones-header {
-    justify-content: flex-start;
-    margin-left: 0;
+    justify-content: flex-end;
+    margin-left: auto;
   }
 
   .tabla-simple {
