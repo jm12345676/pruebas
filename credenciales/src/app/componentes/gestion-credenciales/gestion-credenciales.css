@@ -82,6 +82,7 @@
 
 .acciones-header {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 14px;
   margin-left: auto;

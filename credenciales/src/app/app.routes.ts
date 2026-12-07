@@ -24,7 +24,9 @@ export const routes: Routes = [
 
   { path: 'editaralumno/:id', component: EditarAlumno },
 
-  { path: 'personal', component: ListaPersonal },
+  { path: 'maestros', component: ListaPersonal, data: { modo: 'maestros' } },
+
+  { path: 'personal', component: ListaPersonal, data: { modo: 'personal' } },
 
   { path: 'personal/credencial/:id', component: CredencialPersonal },
 

@@ -1,13 +1,24 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CreatePersonal, Personal, TipoPersonal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
+import { MenuModulos } from '../menu-modulos/menu-modulos';
 
 type FiltroTipo = 'Todos' | TipoPersonal;
+type FiltroEstatus = 'Todos' | 'Altas' | 'Bajas';
 
 const TIPOS_PERSONAL: readonly TipoPersonal[] = [
   'Maestro',
+  'Administrativo',
+  'Intendente',
+  'Directivo',
+  'Prefectura',
+  'Mantenimiento'
+];
+
+const TIPOS_PERSONAL_NO_MAESTROS: readonly TipoPersonal[] = [
   'Administrativo',
   'Intendente',
   'Directivo',
@@ -30,23 +41,33 @@ const PUESTOS_CATALOGO: readonly string[] = [
 @Component({
   selector: 'app-lista-personal',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, MenuModulos],
   templateUrl: './lista-personal.html',
   styleUrl: './lista-personal.css'
 })
 export class ListaPersonal implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly personalService = inject(PersonalService);
   private readonly puestosStorageKey = 'ives_puestos_personalizados';
+  private readonly routeData = toSignal(this.route.data, { initialValue: { modo: 'personal' } });
+
+  readonly modo = computed<'maestros' | 'personal'>(() =>
+    this.routeData()['modo'] === 'maestros' ? 'maestros' : 'personal'
+  );
+  readonly esModoMaestros = computed(() => this.modo() === 'maestros');
 
   personalLista = signal<Personal[]>([]);
   puestosPersonalizados = signal<string[]>(this.leerPuestosPersonalizados());
   cargando = signal(false);
   error = signal('');
+  cambiandoEstatusId = signal<number | null>(null);
+
   filtroTexto = '';
+  filtroEstatus: FiltroEstatus = 'Todos';
   filtroTipo: FiltroTipo = 'Todos';
   filtroPuesto = '';
-  ocultarBajas = true;
+
   modalAbierto = false;
   creandoPuesto = false;
   nuevoPuesto = '';
@@ -57,26 +78,46 @@ export class ListaPersonal implements OnInit {
   private readonly vistaPrevia = new Map<number, string>();
   personalForm = this.formularioVacio();
 
-  readonly tiposPersonal = TIPOS_PERSONAL;
-  readonly tipoFiltro: readonly FiltroTipo[] = ['Todos', ...TIPOS_PERSONAL];
+  readonly estatusFiltro: readonly FiltroEstatus[] = ['Todos', 'Altas', 'Bajas'];
+  readonly tiposPersonal = computed<readonly TipoPersonal[]>(() =>
+    this.esModoMaestros() ? ['Maestro'] : TIPOS_PERSONAL_NO_MAESTROS
+  );
+  readonly tipoFiltro: readonly FiltroTipo[] = ['Todos', ...TIPOS_PERSONAL_NO_MAESTROS];
+
+  readonly personalDelModo = computed(() =>
+    this.personalLista().filter(personal =>
+      this.esModoMaestros()
+        ? personal.tipo_personal === 'Maestro'
+        : personal.tipo_personal !== 'Maestro'
+    )
+  );
 
   get filaFiltrada(): Personal[] {
     const texto = this.filtroTexto.trim().toLocaleLowerCase();
-    return this.personalLista().filter(personal => {
+    return this.personalDelModo().filter(personal => {
       const coincideTexto = !texto ||
         personal.nombre.toLocaleLowerCase().includes(texto) ||
         personal.clave.toLocaleLowerCase().includes(texto) ||
         personal.num_empleado.toLocaleLowerCase().includes(texto) ||
         personal.tipo_personal.toLocaleLowerCase().includes(texto) ||
         personal.puesto.toLocaleLowerCase().includes(texto);
-      const coincideTipo = this.filtroTipo === 'Todos' || personal.tipo_personal === this.filtroTipo;
+
+      const coincideEstatus =
+        this.filtroEstatus === 'Todos' ||
+        (this.filtroEstatus === 'Altas' && personal.activo) ||
+        (this.filtroEstatus === 'Bajas' && !personal.activo);
+
+      const coincideTipo = this.esModoMaestros() ||
+        this.filtroTipo === 'Todos' ||
+        personal.tipo_personal === this.filtroTipo;
       const coincidePuesto = !this.filtroPuesto || personal.puesto === this.filtroPuesto;
-      return coincideTexto && coincideTipo && coincidePuesto && (!this.ocultarBajas || personal.activo);
+
+      return coincideTexto && coincideEstatus && coincideTipo && coincidePuesto;
     });
   }
 
   readonly puestoDisponible = computed(() =>
-    [...new Set(this.personalLista().map(personal => personal.puesto.trim()).filter(Boolean))]
+    [...new Set(this.personalDelModo().map(personal => personal.puesto.trim()).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, 'es'))
   );
 
@@ -125,7 +166,7 @@ export class ListaPersonal implements OnInit {
       num_empleado: personal.num_empleado,
       nombre: personal.nombre,
       cedula_fiscal: personal.cedula_fiscal,
-      tipo_personal: personal.tipo_personal,
+      tipo_personal: this.esModoMaestros() ? 'Maestro' : personal.tipo_personal,
       puesto: personal.puesto,
       especialidad: personal.especialidad,
       departamento: personal.departamento,
@@ -216,6 +257,7 @@ export class ListaPersonal implements OnInit {
 
     const personal: CreatePersonal = {
       ...this.personalForm,
+      tipo_personal: this.esModoMaestros() ? 'Maestro' : this.personalForm.tipo_personal,
       clave: this.personalForm.clave.trim().toLocaleUpperCase(),
       num_empleado: this.personalForm.num_empleado.trim(),
       nombre: this.personalForm.nombre.trim().toLocaleUpperCase(),
@@ -253,11 +295,33 @@ export class ListaPersonal implements OnInit {
     });
   }
 
+  cambiarEstatus(personal: Personal): void {
+    if (this.cambiandoEstatusId() !== null) return;
+    const nuevoEstado = !personal.activo;
+    const { id_personal, ...datos } = personal;
+
+    this.cambiandoEstatusId.set(id_personal);
+    this.error.set('');
+
+    this.personalService.update(id_personal, { ...datos, activo: nuevoEstado }).subscribe({
+      next: actualizado => {
+        this.personalLista.update(lista =>
+          lista.map(item => (item.id_personal === id_personal ? { ...item, activo: actualizado.activo } : item))
+        );
+        this.cambiandoEstatusId.set(null);
+      },
+      error: error => {
+        this.cambiandoEstatusId.set(null);
+        this.error.set(error instanceof Error ? error.message : 'No se pudo actualizar el estatus.');
+      }
+    });
+  }
+
   eliminar(personal: Personal): void {
     if (!confirm(`¿Eliminar a ${personal.nombre} (${personal.clave})? Esta acción no se puede deshacer.`)) return;
     this.error.set('');
     this.personalService.delete(personal.id_personal).subscribe({
-      next: () => this.personalLista.update(registro => registro.filter(personalActual => personalActual.id_personal !== personal.id_personal)),
+      next: () => this.personalLista.update(registro => registro.filter(p => p.id_personal !== personal.id_personal)),
       error: error => this.error.set(error instanceof Error ? error.message : 'No se pudo eliminar el registro.')
     });
   }
@@ -312,7 +376,7 @@ export class ListaPersonal implements OnInit {
       num_empleado: '',
       nombre: '',
       cedula_fiscal: '',
-      tipo_personal: 'Maestro',
+      tipo_personal: this.esModoMaestros() ? 'Maestro' : 'Administrativo',
       puesto: '',
       especialidad: '',
       departamento: '',
