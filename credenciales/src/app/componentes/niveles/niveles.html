@@ -66,6 +66,9 @@
 
               <button
                 class="btn-editar"
+                type="button"
+                title="Editar nivel"
+                aria-label="Editar nivel"
                 (click)="editar(n)">
 
                 <svg viewBox="0 0 24 24" class="icono">
@@ -118,23 +121,23 @@
    <!-- MODAL PARA CREAR / EDITAR NIVEL -->
   @if (mostrarModalAgregar) {
     <div class="modal-overlay" (click)="cerrarModal()">
-    <div class="modal-nivel" (click)="$event.stopPropagation()">
+      <div class="modal-nivel" role="dialog" aria-modal="true" aria-labelledby="modal-nivel-titulo" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="icono">
+              <polygon points="12,4 23,9 12,14 1,9"/>
+              <path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/>
+              <line x1="23" y1="9" x2="23" y2="15"/>
+            </svg>
+          </div>
+          <div class="modal-titulo">
+            <h2 id="modal-nivel-titulo">{{ editando ? 'Editar nivel' : 'Crear nivel' }}</h2>
+            <p>Completa los datos del nivel educativo.</p>
+          </div>
+        </header>
 
-    <div class="modal-header">
-      <div class="modal-icono">
-        <svg viewBox="0 0 24 24" class="icono">
-          <polygon points="12,4 23,9 12,14 1,9"/>
-          <path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/>
-          <line x1="23" y1="9" x2="23" y2="15"/>
-        </svg>
-      </div>
-      <h2>{{ editando ? 'Editar nivel' : 'Crear nivel' }}</h2>
-      <p>Agrega la descripción, abreviatura y RVOE del nivel.</p>
-    </div>
-
-    <div class="modal-body">
-      <div class="formulario">
-
+        <div class="modal-body">
+          <div class="formulario">
         <div class="campo campo-completo">
           <label for="descripcion">Descripción</label>
           <input id="descripcion" type="text" placeholder="Ej. Licenciatura"
@@ -153,25 +156,24 @@
                  [(ngModel)]="nuevoNivel.rvoe">
         </div>
 
+          </div>
+
+          @if (error()) {
+            <p role="alert">{{ error() }}</p>
+          }
+        </div>
+
+        <footer class="modal-footer">
+          <button class="btn-cancelar" [disabled]="guardando()" (click)="cerrarModal()">Cancelar</button>
+          <button class="btn-guardar" [disabled]="!puedeGuardar || guardando()" (click)="guardarNivel()">
+            <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+              <polyline points="4 12 10 18 21 5"/>
+            </svg>
+            {{ guardando() ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </footer>
       </div>
-
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
     </div>
-
-    <div class="modal-footer">
-      <button class="btn-cancelar" [disabled]="guardando()" (click)="cerrarModal()">Cancelar</button>
-      <button class="btn-guardar" [disabled]="!puedeGuardar || guardando()" (click)="guardarNivel()">
-        <svg viewBox="0 0 24 24" class="icono">
-          <polyline points="4 12 10 18 21 5"/>
-        </svg>
-        {{ guardando() ? 'Guardando...' : 'Guardar' }}
-      </button>
-    </div>
-
-    </div>
-  </div>
   }
 
 </div>

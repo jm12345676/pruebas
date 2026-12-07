@@ -5,6 +5,8 @@ import { Niveles } from './componentes/niveles/niveles';
 import { BitacoraComponent } from './componentes/bitacora/bitacora';
 import { CrearAlumno } from './componentes/crearalumnos/crearalumnos';
 import { EditarAlumno } from './componentes/editaralumno/editaralumno';
+import { ListaPersonal } from './componentes/lista-personal/lista-personal';
+import { CredencialPersonal } from './componentes/credencial-personal/credencial-personal';
 
 export const routes: Routes = [
 
@@ -21,6 +23,10 @@ export const routes: Routes = [
   { path: 'crearalumnos', component: CrearAlumno },
 
   { path: 'editaralumno/:id', component: EditarAlumno },
+
+  { path: 'personal', component: ListaPersonal },
+
+  { path: 'personal/credencial/:id', component: CredencialPersonal },
 
   { path: '**', redirectTo: 'inicio' }
 
