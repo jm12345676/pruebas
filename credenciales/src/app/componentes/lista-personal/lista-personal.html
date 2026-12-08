@@ -55,19 +55,12 @@
             <th class="maestro-clave">Clave</th>
             <th class="maestro-numero">Núm. empleado</th>
             <th class="maestro-nombre">Nombre</th>
-            <th class="maestro-cedula">Cédula fiscal</th>
-            <th class="maestro-puesto">Puesto que desempeña</th>
-            <th class="maestro-especialidad">Especialidad</th>
-            <th class="maestro-departamento">Departamento</th>
-            <th class="maestro-nivel">Nivel</th>
-            <th class="maestro-acciones">Otras acciones</th>
+            <th class="maestro-acciones">Imprimir</th>
           } @else {
             <th class="col-clave">Clave</th>
             <th class="col-nombre">Nombre</th>
-            <th class="col-tipo">Tipo</th>
             <th class="col-puesto">Puesto</th>
-            <th class="col-estatus">Estatus</th>
-            <th class="col-acciones">Acciones</th>
+            <th class="col-acciones">Imprimir</th>
           }
         </tr>
       </thead>
@@ -78,11 +71,6 @@
               <td>{{ personal.clave }}</td>
               <td>{{ personal.num_empleado }}</td>
               <td>{{ personal.nombre }}</td>
-              <td>{{ personal.cedula_fiscal }}</td>
-              <td>{{ personal.puesto }}</td>
-              <td>{{ personal.especialidad }}</td>
-              <td>{{ personal.departamento }}</td>
-              <td>{{ personal.nivel }}</td>
               <td>
                 <div class="acciones-fila">
                   <button type="button" class="btn-icono" title="Ver credencial" [attr.aria-label]="'Ver credencial de ' + personal.nombre" (click)="verCredencial(personal)">
@@ -91,35 +79,12 @@
                       <circle cx="12" cy="12" r="3"/>
                     </svg>
                   </button>
-                  <button
-                    type="button"
-                    class="btn-icono btn-horario"
-                    title="Horario contratado no disponible"
-                    [attr.aria-label]="'Horario contratado no disponible para ' + personal.nombre"
-                    disabled>
-                    <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9"/>
-                      <path d="M12 7v5l3 2"/>
-                    </svg>
-                  </button>
                 </div>
               </td>
             } @else {
             <td>{{ personal.clave }}</td>
             <td>{{ personal.nombre }}</td>
-              <td>
-                <span class="badge-tipo" [attr.data-tipo]="personal.tipo_personal.toLowerCase()">
-                  {{ personal.tipo_personal }}
-                </span>
-              </td>
             <td>{{ personal.puesto }}</td>
-            <td>
-              @if (personal.activo) {
-                <span class="badge-estatus activo">ACTIVO</span>
-              } @else {
-                <span class="badge-estatus baja">BAJA</span>
-              }
-            </td>
             <td>
               <div class="acciones-fila">
                 <button type="button" class="btn-icono" title="Ver credencial" aria-label="Ver credencial" (click)="verCredencial(personal)">
@@ -158,7 +123,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="esModoMaestros() ? 9 : 6" class="vacio">
+            <td colspan="4" class="vacio">
               @if (cargando()) {
                 Cargando {{ esModoMaestros() ? 'maestros' : 'personal' }}...
               } @else if (personalDelModo().length === 0) {

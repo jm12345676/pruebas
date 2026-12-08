@@ -59,6 +59,12 @@ describe('ListaPersonal', () => {
     expect(fixture.nativeElement.textContent).not.toContain('DOCENTE DE PRUEBA');
     expect(componente.esModoMaestros()).toBe(false);
     expect(fixture.nativeElement.querySelector('.tabla-simple.vidrio .tabla')).toBeTruthy();
+    const encabezados = Array.from(
+      fixture.nativeElement.querySelectorAll('thead th') as NodeListOf<HTMLTableCellElement>
+    ).map(encabezado => encabezado.textContent?.trim());
+    expect(encabezados).toEqual(['Clave', 'Nombre', 'Puesto', 'Imprimir']);
+    expect(fixture.nativeElement.querySelectorAll('tbody .acciones-fila .btn-icono').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('tbody .btn-estatus.baja')).toBeTruthy();
     componente.abrirCrear();
     fixture.detectChanges();
     expect(componente.personalForm.tipo_personal).toBe('Administrativo');
@@ -110,24 +116,16 @@ describe('ListaPersonal en modo maestros', () => {
       'Clave',
       'Núm. empleado',
       'Nombre',
-      'Cédula fiscal',
-      'Puesto que desempeña',
-      'Especialidad',
-      'Departamento',
-      'Nivel',
-      'Otras acciones'
+      'Imprimir'
     ]);
     expect(encabezados).not.toContain('Sede');
     expect(fixture.nativeElement.textContent).toContain('041345');
-    expect(fixture.nativeElement.textContent).toContain('Matemáticas');
+    expect(fixture.nativeElement.textContent).not.toContain('Matemáticas');
     expect(fixture.nativeElement.querySelectorAll('.grupo-pills').length).toBe(1);
     expect(fixture.nativeElement.querySelector('button[title="Editar"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('.btn-estatus.baja')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('tbody .acciones-fila .btn-icono').length).toBe(2);
-    const botonHorario = fixture.nativeElement.querySelector(
-      'button[title="Horario contratado no disponible"]'
-    ) as HTMLButtonElement;
-    expect(botonHorario.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('tbody .acciones-fila .btn-icono').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('button[title="Horario contratado no disponible"]')).toBeNull();
     componente.abrirCrear();
     fixture.detectChanges();
     expect(componente.personalForm.tipo_personal).toBe('Maestro');
