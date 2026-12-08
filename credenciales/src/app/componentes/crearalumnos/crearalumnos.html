@@ -122,6 +122,9 @@
           <div class="campo">
             <label for="vigencia">Vigencia (mes y año)</label>
             <input id="vigencia" type="month" [(ngModel)]="vigencia">
+            @if (vigencia) {
+              <small class="vigencia-preview">Se verá como: <strong>{{ formatearVigenciaAbreviada(vigencia) }}</strong></small>
+            }
           </div>
         </div>
       </section>

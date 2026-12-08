@@ -17,6 +17,21 @@ import { Nivel } from '../../models/nivel';
   styleUrl: './crearalumnos.css',
 })
 export class CrearAlumno implements OnInit {
+  private static readonly MESES_ABREVIADOS: Record<string, string> = {
+    '01': 'ENE',
+    '02': 'FEB',
+    '03': 'MAR',
+    '04': 'ABR',
+    '05': 'MAY',
+    '06': 'JUN',
+    '07': 'JUL',
+    '08': 'AGO',
+    '09': 'SEP',
+    '10': 'OCT',
+    '11': 'NOV',
+    '12': 'DIC',
+  };
+
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly alumnoService = inject(AlumnoService);
@@ -60,10 +75,13 @@ export class CrearAlumno implements OnInit {
     };
   }
 
-  private formatearVigenciaMesAnio(valor: string): string {
+  formatearVigenciaAbreviada(valor: string | null | undefined): string {
     if (!valor) return '';
-    const [anio, mes] = valor.split('-');
-    return anio && mes ? `${mes}/${anio}` : valor;
+    const match = valor.trim().match(/^(\d{4})-(\d{2})/);
+    if (!match) return valor.trim();
+    const [, anio, mes] = match;
+    const abreviatura = CrearAlumno.MESES_ABREVIADOS[mes];
+    return abreviatura ? `${abreviatura} ${anio}` : `${mes}/${anio}`;
   }
 
   guardar(): void {
@@ -91,7 +109,7 @@ export class CrearAlumno implements OnInit {
     this.error = '';
 
     const vigenciaMesAnio = this.vigencia.trim(); // 'YYYY-MM' o ''
-    const vigenciaFormateada = this.formatearVigenciaMesAnio(vigenciaMesAnio); // 'MM/YYYY' o ''
+    const vigenciaAbreviada = this.formatearVigenciaAbreviada(vigenciaMesAnio); // 'JUL 2027' o ''
 
     const alumno: CreateAlumno = {
       ...this.nuevo,
@@ -122,7 +140,8 @@ export class CrearAlumno implements OnInit {
           {
             state: {
               vigencia: vigenciaMesAnio,
-              vigenciaFormateada,
+              vigenciaFormateada: vigenciaAbreviada,
+              vigenciaAbreviada,
               alumno: alumnoCreado,
               nivel
             }
