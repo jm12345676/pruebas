@@ -406,3 +406,12 @@
   .btn-regresar,
   .btn-credencial { justify-self: center; }
 }
+
+.vigencia-preview {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.vigencia-preview strong {
+  color: #1e3a8a;
+}

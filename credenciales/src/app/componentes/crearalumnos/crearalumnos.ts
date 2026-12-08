@@ -17,6 +17,12 @@ import { Nivel } from '../../models/nivel';
   styleUrl: './crearalumnos.css',
 })
 export class CrearAlumno implements OnInit {
+  limpiarEstadoMatricula(): void {
+    if (this.modalMatriculaDuplicada) {
+      this.modalMatriculaDuplicada = false;
+      this.cdr.detectChanges();
+    }
+  }
   private static readonly MESES_ABREVIADOS: Record<string, string> = {
     '01': 'ENE',
     '02': 'FEB',

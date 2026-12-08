@@ -86,6 +86,7 @@
               <label for="matricula">Matrícula</label>
               <input id="matricula" type="text" [value]="nuevo.matricula" disabled>
             </div>
+
             <div class="campo">
               <label for="escuela">Escuela</label>
               <div class="selector-con-accion">
@@ -113,6 +114,7 @@
                 </div>
               }
             </div>
+
             <div class="campo">
               <label for="nivel">Nivel</label>
               <select id="nivel" [(ngModel)]="nuevo.id_nivel">
@@ -122,9 +124,13 @@
                 }
               </select>
             </div>
+
             <div class="campo">
               <label for="vigencia">Vigencia (mes y año)</label>
               <input id="vigencia" type="month" [(ngModel)]="vigencia">
+              @if (vigencia) {
+                <small class="vigencia-preview">Se verá como: <strong>{{ formatearVigenciaAbreviada(vigencia) }}</strong></small>
+              }
             </div>
           </div>
         </section>

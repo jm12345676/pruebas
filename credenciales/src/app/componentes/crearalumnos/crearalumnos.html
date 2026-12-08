@@ -81,28 +81,46 @@
         <div class="grid-campos">
           <div class="campo">
             <label for="matricula">Matrícula</label>
-            <input id="matricula" type="text" [(ngModel)]="nuevo.matricula">
+            <input
+              id="matricula"
+              type="text"
+              [(ngModel)]="nuevo.matricula"
+              (ngModelChange)="limpiarEstadoMatricula()">
           </div>
+
           <div class="campo">
             <label for="escuela">Escuela</label>
             <div class="selector-con-accion">
-              <select id="escuela" [(ngModel)]="nuevo.id_escuela">
+              <select
+                id="escuela"
+                [(ngModel)]="nuevo.id_escuela"
+                (ngModelChange)="limpiarEstadoMatricula()">
                 <option [ngValue]="0" disabled>Seleccione una escuela</option>
                 @for (e of escuelas(); track e.id_escuela) {
                   <option [ngValue]="e.id_escuela">{{ e.nombre }}</option>
                 }
               </select>
-              <button type="button" class="btn-nuevo-catalogo" [disabled]="guardandoCatalogo"
-                      (click)="mostrarNuevaEscuela = !mostrarNuevaEscuela">
+              <button
+                type="button"
+                class="btn-nuevo-catalogo"
+                [disabled]="guardandoCatalogo"
+                (click)="mostrarNuevaEscuela = !mostrarNuevaEscuela">
                 + Nueva escuela
               </button>
             </div>
+
             @if (mostrarNuevaEscuela) {
               <div class="alta-rapida">
-                <input type="text" aria-label="Nombre de la nueva escuela" placeholder="Nombre"
-                       [(ngModel)]="nuevaEscuela.nombre">
-                <input type="text" aria-label="Dirección de la nueva escuela" placeholder="Dirección"
-                       [(ngModel)]="nuevaEscuela.direccion">
+                <input
+                  type="text"
+                  aria-label="Nombre de la nueva escuela"
+                  placeholder="Nombre"
+                  [(ngModel)]="nuevaEscuela.nombre">
+                <input
+                  type="text"
+                  aria-label="Dirección de la nueva escuela"
+                  placeholder="Dirección"
+                  [(ngModel)]="nuevaEscuela.direccion">
                 <div class="acciones-alta-rapida">
                   <button type="button" [disabled]="guardandoCatalogo" (click)="crearEscuela()">Guardar escuela</button>
                   <button type="button" [disabled]="guardandoCatalogo" (click)="cancelarNuevaEscuela()">Cancelar</button>
@@ -110,6 +128,7 @@
               </div>
             }
           </div>
+
           <div class="campo">
             <label for="nivel">Nivel</label>
             <select id="nivel" [(ngModel)]="nuevo.id_nivel">
@@ -119,6 +138,7 @@
               }
             </select>
           </div>
+
           <div class="campo">
             <label for="vigencia">Vigencia (mes y año)</label>
             <input id="vigencia" type="month" [(ngModel)]="vigencia">
