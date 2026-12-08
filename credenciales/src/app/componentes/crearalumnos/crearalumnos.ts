@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -18,6 +18,7 @@ import { Nivel } from '../../models/nivel';
 })
 export class CrearAlumno implements OnInit {
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly alumnoService = inject(AlumnoService);
   private readonly escuelaService = inject(EscuelaService);
   private readonly nivelService = inject(NivelService);
@@ -82,6 +83,7 @@ export class CrearAlumno implements OnInit {
       !Number.isFinite(idNivel) || idNivel <= 0
     ) {
       this.error = 'Completa los campos obligatorios.';
+      this.cdr.detectChanges();
       return;
     }
 
@@ -135,12 +137,14 @@ export class CrearAlumno implements OnInit {
           this.error = this.mensajeError(err, 'No se pudo guardar el alumno.');
         }
         this.guardando = false;
+        this.cdr.detectChanges();
       }
     });
   }
 
   cerrarModalMatriculaDuplicada(): void {
     this.modalMatriculaDuplicada = false;
+    this.cdr.detectChanges();
   }
 
   private esMatriculaDuplicada(error: HttpErrorResponse): boolean {
@@ -166,6 +170,7 @@ export class CrearAlumno implements OnInit {
     const direccion = this.nuevaEscuela.direccion.trim();
     if (!nombre || !direccion) {
       this.error = 'Indica el nombre y la dirección de la escuela.';
+      this.cdr.detectChanges();
       return;
     }
 
@@ -181,10 +186,12 @@ export class CrearAlumno implements OnInit {
         this.nuevaEscuela = { nombre: '', direccion: '' };
         this.mostrarNuevaEscuela = false;
         this.guardandoCatalogo = false;
+        this.cdr.detectChanges();
       },
       error: err => {
         this.error = this.mensajeError(err, 'No se pudo crear la escuela.');
         this.guardandoCatalogo = false;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -240,6 +247,7 @@ export class CrearAlumno implements OnInit {
   private leerArchivo(archivo: File): void {
     if (!['image/jpeg', 'image/png'].includes(archivo.type)) {
       this.error = 'Solo se permiten imágenes JPG y PNG.';
+      this.cdr.detectChanges();
       return;
     }
 
@@ -249,10 +257,12 @@ export class CrearAlumno implements OnInit {
         this.fotoVistaPrevia.set(lector.result);
         this.nombreArchivoFotografia = archivo.name.slice(0, 50);
         this.error = '';
+        this.cdr.detectChanges();
       }
     };
     lector.onerror = () => {
       this.error = 'No se pudo leer la fotografía seleccionada.';
+      this.cdr.detectChanges();
     };
     lector.readAsDataURL(archivo);
   }
