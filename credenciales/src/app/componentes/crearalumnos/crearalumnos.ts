@@ -28,6 +28,7 @@ export class CrearAlumno implements OnInit {
   guardando = false;
   guardandoCatalogo = false;
   error = '';
+  modalMatriculaDuplicada = false;
   vigencia = '';
   mostrarNuevaEscuela = false;
   nuevaEscuela = { nombre: '', direccion: '' };
@@ -80,10 +81,13 @@ export class CrearAlumno implements OnInit {
 
     this.guardando = true;
     this.error = '';
+
+    const vigenciaMesAnio = this.vigencia.trim(); // 'YYYY-MM' o ''
+
     const alumno: CreateAlumno = {
       ...this.nuevo,
       fotografia: this.nombreArchivoFotografia || 'sin_foto.jpg',
-      vigencia: this.vigencia || null,
+      vigencia: vigenciaMesAnio || null,
       nombre,
       apellido_paterno: apellidoPaterno,
       apellido_materno: this.nuevo.apellido_materno.trim(),
@@ -92,19 +96,46 @@ export class CrearAlumno implements OnInit {
       id_escuela: idEscuela,
       id_nivel: idNivel
     };
+
     this.alumnoService.create(alumno).pipe(timeout(20000)).subscribe({
       next: alumnoCreado => {
         const nivel = this.niveles().find(item => item.id_nivel === alumnoCreado.id_nivel);
         this.router.navigate(
           ['/credencial', alumnoCreado.matricula],
-          { state: { vigencia: this.vigencia, alumno: alumnoCreado, nivel } }
+          { state: { vigencia: vigenciaMesAnio, alumno: alumnoCreado, nivel } }
         );
       },
       error: err => {
-        this.error = this.mensajeError(err, 'No se pudo guardar el alumno.');
+        if (this.esMatriculaDuplicada(err)) {
+          this.modalMatriculaDuplicada = true;
+          this.error = '';
+        } else {
+          this.error = this.mensajeError(err, 'No se pudo guardar el alumno.');
+        }
         this.guardando = false;
       }
     });
+  }
+
+  cerrarModalMatriculaDuplicada(): void {
+    this.modalMatriculaDuplicada = false;
+  }
+
+  private esMatriculaDuplicada(error: HttpErrorResponse): boolean {
+    if (error.status === 409) return true;
+
+    const detalle = typeof error.error === 'string'
+      ? error.error
+      : JSON.stringify(error.error ?? '');
+    const texto = detalle.toLowerCase();
+    return texto.includes('duplicate') ||
+      texto.includes('duplicad') ||
+      texto.includes('ya existe') ||
+      (texto.includes('matricula') && (
+        texto.includes('unique') ||
+        texto.includes('uso') ||
+        texto.includes('registrad')
+      ));
   }
 
   crearEscuela(): void {

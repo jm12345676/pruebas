@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { NEVER, of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { CreateAlumno } from '../../models/alumno';
 import { AlumnoService } from '../../services/alumno.service';
@@ -84,5 +85,27 @@ describe('Crearalumnos', () => {
 
     const payload = createSpy.mock.calls[0][0] as CreateAlumno;
     expect(payload.fotografia).toBe('sin_foto.jpg');
+  });
+
+  it('muestra el modal cuando el servidor informa matrícula duplicada', () => {
+    component.nuevo = {
+      fotografia: '',
+      nombre: 'Ana',
+      apellido_paterno: 'Prueba',
+      apellido_materno: 'QA',
+      matricula: 'QA-1',
+      numero_emergencia: '5550000000',
+      id_escuela: 1,
+      id_nivel: 1
+    };
+    createSpy.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 409,
+      error: { message: 'Esta matricula ya existe' }
+    })));
+
+    component.guardar();
+
+    expect(component.modalMatriculaDuplicada).toBe(true);
+    expect(component.error).toBe('');
   });
 });

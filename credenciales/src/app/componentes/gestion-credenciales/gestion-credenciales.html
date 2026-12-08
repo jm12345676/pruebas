@@ -62,7 +62,7 @@
         [class.chip-activo]="filtroStatus === estado"
         [attr.aria-pressed]="filtroStatus === estado"
         (click)="filtroStatus = estado">
-        {{ estado === 'Activo' ? 'Altas' : estado === 'Baja' ? 'Bajas' : estado }}
+        {{ estado === 'Activo' ? 'Activos' : estado === 'Baja' ? 'Bajas' : estado }}
       </button>
     }
   </div>
@@ -100,7 +100,7 @@
                 [class.badge-activo]="a.estatus === 'Activo'"
                 [class.badge-baja]="a.estatus === 'Baja'"
                 [title]="a.motivo_baja ? a.motivo_baja + (a.fecha_baja ? ' (' + a.fecha_baja + ')' : '') : ''">
-                {{ a.estatus || 'Activo' }}
+                {{ a.estatus === 'Activo' ? 'Activo' : a.estatus === 'Baja' ? 'Baja' : a.estatus }}
               </span>
             </td>
 
