@@ -28,7 +28,8 @@ export class CrearAlumno implements OnInit {
   guardando = false;
   guardandoCatalogo = false;
   error = '';
-  vigencia = '';
+  modalMatriculaDuplicada = false;
+  vigencia = ''; // Formato del input type="month": 'YYYY-MM'
   mostrarNuevaEscuela = false;
   nuevaEscuela = { nombre: '', direccion: '' };
 
@@ -58,6 +59,12 @@ export class CrearAlumno implements OnInit {
     };
   }
 
+  private formatearVigenciaMesAnio(valor: string): string {
+    if (!valor) return '';
+    const [anio, mes] = valor.split('-');
+    return anio && mes ? `${mes}/${anio}` : valor;
+  }
+
   guardar(): void {
     if (this.guardando) return;
     const idEscuela = Number(this.nuevo.id_escuela);
@@ -80,10 +87,14 @@ export class CrearAlumno implements OnInit {
 
     this.guardando = true;
     this.error = '';
+
+    const vigenciaMesAnio = this.vigencia.trim(); // 'YYYY-MM' o ''
+    const vigenciaFormateada = this.formatearVigenciaMesAnio(vigenciaMesAnio); // 'MM/YYYY' o ''
+
     const alumno: CreateAlumno = {
       ...this.nuevo,
       fotografia: this.nombreArchivoFotografia || 'sin_foto.jpg',
-      vigencia: this.vigencia || null,
+      vigencia: vigenciaMesAnio || null,
       nombre,
       apellido_paterno: apellidoPaterno,
       apellido_materno: this.nuevo.apellido_materno.trim(),
@@ -92,19 +103,61 @@ export class CrearAlumno implements OnInit {
       id_escuela: idEscuela,
       id_nivel: idNivel
     };
+
     this.alumnoService.create(alumno).pipe(timeout(20000)).subscribe({
       next: alumnoCreado => {
         const nivel = this.niveles().find(item => item.id_nivel === alumnoCreado.id_nivel);
+        const fotoPreview = this.fotoVistaPrevia();
+        if (fotoPreview) {
+          try {
+            localStorage.setItem(`ives_alumno_foto_${alumnoCreado.id_alumno}`, fotoPreview);
+          } catch {
+            // La vista previa seguirá disponible mediante el estado de navegación.
+          }
+        }
         this.router.navigate(
           ['/credencial', alumnoCreado.matricula],
-          { state: { vigencia: this.vigencia, alumno: alumnoCreado, nivel } }
+          {
+            state: {
+              vigencia: vigenciaMesAnio,
+              vigenciaFormateada,
+              alumno: alumnoCreado,
+              nivel
+            }
+          }
         );
       },
       error: err => {
-        this.error = this.mensajeError(err, 'No se pudo guardar el alumno.');
+        if (this.esMatriculaDuplicada(err)) {
+          this.modalMatriculaDuplicada = true;
+          this.error = '';
+        } else {
+          this.error = this.mensajeError(err, 'No se pudo guardar el alumno.');
+        }
         this.guardando = false;
       }
     });
+  }
+
+  cerrarModalMatriculaDuplicada(): void {
+    this.modalMatriculaDuplicada = false;
+  }
+
+  private esMatriculaDuplicada(error: HttpErrorResponse): boolean {
+    if (error.status === 409) return true;
+
+    const detalle = typeof error.error === 'string'
+      ? error.error
+      : JSON.stringify(error.error ?? '');
+    const texto = detalle.toLowerCase();
+    return texto.includes('duplicate') ||
+      texto.includes('duplicad') ||
+      texto.includes('ya existe') ||
+      (texto.includes('matricula') && (
+        texto.includes('unique') ||
+        texto.includes('uso') ||
+        texto.includes('registrad')
+      ));
   }
 
   crearEscuela(): void {

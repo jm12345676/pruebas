@@ -206,7 +206,8 @@
   background-position: right 14px center;
 }
 
-.campo input[type='date'] { cursor: pointer; }
+.campo input[type='date'],
+.campo input[type='month'] { cursor: pointer; }
 
 .selector-con-accion {
   display: flex;
