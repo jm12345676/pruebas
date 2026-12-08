@@ -64,8 +64,7 @@ describe('Crearalumnos', () => {
     component.guardar();
 
     const payload = createSpy.mock.calls[0][0] as CreateAlumno;
-    expect(payload.fotografia).toBe(file.name.slice(0, 50));
-    expect(payload.fotografia).not.toMatch(/^data:/);
+    expect(payload.fotografia).toMatch(/^data:image\/png;base64,/);
   });
 
   it('envía sin_foto.jpg cuando no se selecciona una imagen', () => {

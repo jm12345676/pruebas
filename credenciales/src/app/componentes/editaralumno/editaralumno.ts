@@ -115,9 +115,13 @@ export class EditarAlumno implements OnInit {
 
     this.guardando = true;
     this.error = '';
+    const fotoGuardada = this.fotoVistaPrevia()
+      || (this.nuevo.fotografia && this.nuevo.fotografia !== 'sin_foto.jpg'
+        ? this.nuevo.fotografia
+        : 'sin_foto.jpg');
     const alumno: CreateAlumno = {
       ...this.nuevo,
-      fotografia: this.nombreArchivoFotografia || 'sin_foto.jpg',
+      fotografia: fotoGuardada,
       vigencia: this.vigencia || null,
       nombre: this.nuevo.nombre.trim(),
       apellido_paterno: this.nuevo.apellido_paterno.trim(),
@@ -128,7 +132,22 @@ export class EditarAlumno implements OnInit {
       id_nivel: idNivel
     };
     this.alumnoService.update(this.alumnoId, alumno).pipe(timeout(20000)).subscribe({
-      next: () => this.router.navigate(['/inicio']),
+      next: () => {
+        if (this.fotoVistaPrevia()) {
+          try {
+            localStorage.setItem(`ives_alumno_foto_${this.alumnoId}`, this.fotoVistaPrevia());
+          } catch {
+            // La vista previa persistirá mientras esté disponible en el navegador.
+          }
+        } else if (fotoGuardada === 'sin_foto.jpg') {
+          try {
+            localStorage.removeItem(`ives_alumno_foto_${this.alumnoId}`);
+          } catch {
+            // No hay datos persistidos que eliminar.
+          }
+        }
+        this.router.navigate(['/inicio']);
+      },
       error: err => {
         this.error = this.mensajeError(err, 'No se pudieron guardar los cambios.');
         this.guardando = false;
@@ -207,7 +226,7 @@ export class EditarAlumno implements OnInit {
       if (this.nuevo) {
         if (typeof lector.result === 'string') {
           this.nombreArchivoFotografia = archivo.name.slice(0, 50);
-          this.nuevo.fotografia = this.nombreArchivoFotografia;
+          this.nuevo.fotografia = lector.result;
           this.fotoVistaPrevia.set(lector.result);
           this.error = '';
         }
