@@ -22,6 +22,7 @@ export class Niveles implements OnInit {
   nuevoNivel: CreateNivel = this.nivelVacio();
   error = signal('');
   guardando = signal(false);
+  eliminandoId = signal<number | null>(null);
 
   get puedeGuardar(): boolean {
     return Boolean(
@@ -36,7 +37,7 @@ export class Niveles implements OnInit {
   }
 
   private cargarNiveles(): void {
-    this.nivelService.getAll().subscribe({
+    this.nivelService.getAll().pipe(timeout(20000)).subscribe({
       next: niveles => this.niveles.set(niveles),
       error: () => this.error.set('No se pudieron cargar los niveles.')
     });
@@ -97,11 +98,19 @@ export class Niveles implements OnInit {
   }
 
   eliminar(nivel: Nivel): void {
+    if (this.eliminandoId() !== null) return;
     if (!confirm(`¿Eliminar el nivel "${nivel.nombre}"?`)) return;
     this.error.set('');
-    this.nivelService.delete(nivel.id_nivel).subscribe({
-      next: () => this.niveles.update(items => items.filter(item => item.id_nivel !== nivel.id_nivel)),
-      error: () => this.error.set('No se pudo eliminar el nivel.')
+    this.eliminandoId.set(nivel.id_nivel);
+    this.nivelService.delete(nivel.id_nivel).pipe(timeout(20000)).subscribe({
+      next: () => {
+        this.niveles.update(items => items.filter(item => item.id_nivel !== nivel.id_nivel));
+        this.eliminandoId.set(null);
+      },
+      error: () => {
+        this.error.set('No se pudo eliminar el nivel.');
+        this.eliminandoId.set(null);
+      }
     });
   }
 }

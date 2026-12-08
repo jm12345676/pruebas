@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { timeout } from 'rxjs/operators';
 import { AlumnoService } from '../../services/alumno.service';
 import { EscuelaService } from '../../services/escuela.service';
 import { NivelService } from '../../services/nivel.service';
@@ -58,6 +59,7 @@ export class CrearAlumno implements OnInit {
   }
 
   guardar(): void {
+    if (this.guardando) return;
     const idEscuela = Number(this.nuevo.id_escuela);
     const idNivel = Number(this.nuevo.id_nivel);
     const nombre = this.nuevo.nombre.trim();
@@ -90,7 +92,7 @@ export class CrearAlumno implements OnInit {
       id_escuela: idEscuela,
       id_nivel: idNivel
     };
-    this.alumnoService.create(alumno).subscribe({
+    this.alumnoService.create(alumno).pipe(timeout(20000)).subscribe({
       next: alumnoCreado => {
         const nivel = this.niveles().find(item => item.id_nivel === alumnoCreado.id_nivel);
         this.router.navigate(
@@ -106,6 +108,7 @@ export class CrearAlumno implements OnInit {
   }
 
   crearEscuela(): void {
+    if (this.guardandoCatalogo) return;
     const nombre = this.nuevaEscuela.nombre.trim();
     const direccion = this.nuevaEscuela.direccion.trim();
     if (!nombre || !direccion) {
@@ -115,7 +118,7 @@ export class CrearAlumno implements OnInit {
 
     this.guardandoCatalogo = true;
     this.error = '';
-    this.escuelaService.create({ nombre, direccion }).subscribe({
+    this.escuelaService.create({ nombre, direccion }).pipe(timeout(20000)).subscribe({
       next: escuela => {
         this.nuevo.id_escuela = Number(escuela.id_escuela);
         this.escuelas.update(actual => [
@@ -131,6 +134,12 @@ export class CrearAlumno implements OnInit {
         this.guardandoCatalogo = false;
       }
     });
+  }
+
+  cancelarNuevaEscuela(): void {
+    if (this.guardandoCatalogo) return;
+    this.mostrarNuevaEscuela = false;
+    this.nuevaEscuela = { nombre: '', direccion: '' };
   }
 
   private mensajeError(error: HttpErrorResponse, mensaje: string): string {

@@ -16,7 +16,7 @@
     </div>
 
     <button class="btn-borrar-todos btn-animado"
-            [disabled]="registros().length === 0"
+            [disabled]="registros().length === 0 || eliminandoId() !== null"
             (click)="toggleConfirmacion()">
       <svg class="icono" viewBox="0 0 24 24">
         <line x1="4" y1="7" x2="20" y2="7"/>
@@ -44,7 +44,8 @@
             <td>{{ item.fecha }}</td>
             <td>{{ item.nombre_personal ?? item.nombre_alumno ?? item.id_personal ?? item.id_alumno }}</td>
             <td class="col-centro">
-              <button class="btn-borrar-item btn-animado" title="Borrar registro"
+              <button type="button" class="btn-borrar-item btn-animado" title="Borrar registro"
+                      [disabled]="eliminandoId() !== null"
                       (click)="borrarRegistro(item.id_consulta)">
                 <svg class="icono" viewBox="0 0 24 24">
                   <line x1="4" y1="7" x2="20" y2="7"/>

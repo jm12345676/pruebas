@@ -8,6 +8,7 @@ import { Nivel } from '../../models/nivel';
 import { AlumnoService } from '../../services/alumno.service';
 import { EscuelaService } from '../../services/escuela.service';
 import { NivelService } from '../../services/nivel.service';
+import { timeout } from 'rxjs/operators';
 
 @Component({
   selector: 'app-editaralumno',
@@ -43,7 +44,7 @@ export class EditarAlumno implements OnInit {
       return;
     }
 
-    this.alumnoService.getById(id).subscribe({
+    this.alumnoService.getById(id).pipe(timeout(20000)).subscribe({
       next: alumno => {
         this.cargarAlumno(alumno);
         this.changeDetectorRef.markForCheck();
@@ -56,7 +57,7 @@ export class EditarAlumno implements OnInit {
       }
     });
 
-    this.escuelaService.getAll().subscribe({
+    this.escuelaService.getAll().pipe(timeout(20000)).subscribe({
       next: escuelas => {
         this.escuelas = escuelas;
         this.changeDetectorRef.markForCheck();
@@ -66,7 +67,7 @@ export class EditarAlumno implements OnInit {
         this.changeDetectorRef.markForCheck();
       }
     });
-    this.nivelService.getAll().subscribe({
+    this.nivelService.getAll().pipe(timeout(20000)).subscribe({
       next: niveles => {
         this.niveles = niveles;
         this.changeDetectorRef.markForCheck();
@@ -98,7 +99,7 @@ export class EditarAlumno implements OnInit {
   }
 
   guardar(): void {
-    if (!this.nuevo || this.alumnoId === null) return;
+    if (this.guardando || !this.nuevo || this.alumnoId === null) return;
     const idEscuela = Number(this.nuevo.id_escuela);
     const idNivel = Number(this.nuevo.id_nivel);
     if (
@@ -126,7 +127,7 @@ export class EditarAlumno implements OnInit {
       id_escuela: idEscuela,
       id_nivel: idNivel
     };
-    this.alumnoService.update(this.alumnoId, alumno).subscribe({
+    this.alumnoService.update(this.alumnoId, alumno).pipe(timeout(20000)).subscribe({
       next: () => this.router.navigate(['/inicio']),
       error: err => {
         this.error = this.mensajeError(err, 'No se pudieron guardar los cambios.');
@@ -137,6 +138,7 @@ export class EditarAlumno implements OnInit {
   }
 
   crearEscuela(): void {
+    if (this.guardandoCatalogo) return;
     const nombre = this.nuevaEscuela.nombre.trim();
     const direccion = this.nuevaEscuela.direccion.trim();
     if (!nombre || !direccion) {
@@ -146,7 +148,7 @@ export class EditarAlumno implements OnInit {
 
     this.guardandoCatalogo = true;
     this.error = '';
-    this.escuelaService.create({ nombre, direccion }).subscribe({
+    this.escuelaService.create({ nombre, direccion }).pipe(timeout(20000)).subscribe({
       next: escuela => {
         this.nuevo!.id_escuela = Number(escuela.id_escuela);
         this.escuelas = [...this.escuelas.filter(item => item.id_escuela !== escuela.id_escuela), escuela];
@@ -154,7 +156,7 @@ export class EditarAlumno implements OnInit {
         this.mostrarNuevaEscuela = false;
         this.guardandoCatalogo = false;
         this.changeDetectorRef.markForCheck();
-        this.escuelaService.getAll().subscribe({
+        this.escuelaService.getAll().pipe(timeout(20000)).subscribe({
           next: escuelas => {
             this.escuelas = escuelas;
             if (this.nuevo) this.nuevo.id_escuela = Number(escuela.id_escuela);
@@ -172,6 +174,12 @@ export class EditarAlumno implements OnInit {
         this.changeDetectorRef.markForCheck();
       }
     });
+  }
+
+  cancelarNuevaEscuela(): void {
+    if (this.guardandoCatalogo) return;
+    this.mostrarNuevaEscuela = false;
+    this.nuevaEscuela = { nombre: '', direccion: '' };
   }
 
   private mensajeError(error: HttpErrorResponse, mensaje: string): string {

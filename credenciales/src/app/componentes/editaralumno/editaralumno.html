@@ -108,7 +108,7 @@
                          [(ngModel)]="nuevaEscuela.direccion">
                   <div class="acciones-alta-rapida">
                     <button type="button" [disabled]="guardandoCatalogo" (click)="crearEscuela()">Guardar escuela</button>
-                    <button type="button" (click)="mostrarNuevaEscuela = false">Cancelar</button>
+                    <button type="button" [disabled]="guardandoCatalogo" (click)="cancelarNuevaEscuela()">Cancelar</button>
                   </div>
                 </div>
               }

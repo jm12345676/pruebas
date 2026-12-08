@@ -19,6 +19,7 @@ export class BitacoraComponent implements OnInit {
   mostrarConfirmacion = signal(false);
   error = signal('');
   confirmando = signal(false);
+  eliminandoId = signal<number | null>(null);
 
   ngOnInit(): void {
     this.cargarRegistros();
@@ -48,33 +49,43 @@ export class BitacoraComponent implements OnInit {
   }
 
   borrarRegistro(id: number): void {
+    if (this.eliminandoId() !== null || this.confirmando()) return;
+    this.error.set('');
+    this.eliminandoId.set(id);
+
     if (id < 0) {
-      this.error.set('');
       try {
         this.bitacoraService.eliminarRegistroPersonal(id);
         this.registros.update(items => items.filter(item => item.id_consulta !== id));
       } catch {
         this.error.set('No se pudo eliminar el registro local de personal.');
+      } finally {
+        this.eliminandoId.set(null);
       }
       return;
     }
 
-    this.error.set('');
-    this.bitacoraService.delete(id).subscribe({
-      next: () => this.registros.update(items => items.filter(item => item.id_consulta !== id)),
-      error: () => this.error.set('No se pudo eliminar el registro.')
+    this.bitacoraService.delete(id).pipe(timeout(20000)).subscribe({
+      next: () => {
+        this.registros.update(items => items.filter(item => item.id_consulta !== id));
+        this.eliminandoId.set(null);
+      },
+      error: () => {
+        this.error.set('No se pudo eliminar el registro.');
+        this.eliminandoId.set(null);
+      }
     });
   }
 
   toggleConfirmacion(): void {
-    if (this.confirmando()) return;
+    if (this.confirmando() || this.eliminandoId() !== null) return;
     this.error.set('');
     this.mostrarConfirmacion.update(value => !value);
   }
 
   borrarTodos(): void {
     const registros = this.registros();
-    if (registros.length === 0 || this.confirmando()) {
+    if (registros.length === 0 || this.confirmando() || this.eliminandoId() !== null) {
       this.mostrarConfirmacion.set(false);
       return;
     }

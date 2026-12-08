@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { timeout } from 'rxjs/operators';
 import { Personal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
 import { BitacoraService } from '../../services/bitacora.service';
@@ -41,6 +42,7 @@ export class CredencialPersonal implements OnInit {
 
   anioBase = signal<number>(2026);
   vigencias = signal<TablaVigenciasDocente>(this.construirVigenciasPorAnio(2026));
+  errorVigencias = signal('');
 
   readonly firmaAutoridad = '/img/uwuowo.jpeg';
   private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v4';
@@ -65,7 +67,7 @@ export class CredencialPersonal implements OnInit {
 
   datosCredencial = computed(() => {
     const p = this.personal();
-    if (!p) return this.PERSONAL_FICTICIO;
+    if (!p) return null;
 
     const esPrueba = (val?: string) => !val || val.trim().toLowerCase() === 'prueba';
 
@@ -90,6 +92,7 @@ export class CredencialPersonal implements OnInit {
    */
   esMaestro = computed(() => {
     const p = this.datosCredencial();
+    if (!p) return false;
     const tipo = (p.tipo_personal ?? '').toUpperCase();
     const puesto = (p.puesto ?? '').toUpperCase();
     return (
@@ -151,6 +154,7 @@ export class CredencialPersonal implements OnInit {
 
   codigoCompuesto = computed(() => {
     const p = this.datosCredencial();
+    if (!p) return '';
     const clave = p.clave?.trim() ?? '';
     const rfcPrefijo = (p.cedula_fiscal ?? '').trim().slice(0, 4).toUpperCase();
     return rfcPrefijo ? `${rfcPrefijo}-${clave}` : clave;
@@ -184,10 +188,11 @@ export class CredencialPersonal implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id < 1) {
       this.cargando.set(false);
+      this.error.set('No se indicó un ID válido para el registro de personal.');
       return;
     }
 
-    this.personalService.getById(id).subscribe({
+    this.personalService.getById(id).pipe(timeout(20000)).subscribe({
       next: personal => {
         this.personal.set(personal);
         this.advertenciaBajaVisible.set(personal.activo === false);
@@ -195,6 +200,7 @@ export class CredencialPersonal implements OnInit {
       },
       error: () => {
         this.cargando.set(false);
+        this.error.set('No se pudo cargar el registro de personal.');
       }
     });
   }
@@ -216,7 +222,11 @@ export class CredencialPersonal implements OnInit {
 
   generarVigenciasPorAnio(anioTexto: string): void {
     const anio = Number(anioTexto);
-    if (!Number.isInteger(anio) || anio < 2000 || anio > 2100) return;
+    if (!Number.isInteger(anio) || anio < 2020 || anio > 2099) {
+      this.errorVigencias.set('Ingresa un año entre 2020 y 2099.');
+      return;
+    }
+    this.errorVigencias.set('');
     this.anioBase.set(anio);
     const nuevas = this.construirVigenciasPorAnio(anio);
     this.vigencias.set(nuevas);
@@ -245,11 +255,15 @@ export class CredencialPersonal implements OnInit {
   }
 
   private persistirVigencias(tabla: TablaVigenciasDocente): void {
-    if (typeof localStorage === 'undefined') return;
+    if (typeof localStorage === 'undefined') {
+      this.errorVigencias.set('No se pudieron guardar las vigencias en este navegador.');
+      return;
+    }
     try {
       localStorage.setItem(this.VIGENCIAS_STORAGE_KEY, JSON.stringify(tabla));
+      this.errorVigencias.set('');
     } catch {
-      // Ignorar errores de almacenamiento
+      this.errorVigencias.set('No se pudieron guardar las vigencias en este navegador.');
     }
   }
 
@@ -313,9 +327,8 @@ export class CredencialPersonal implements OnInit {
     event.preventDefault();
     this.arrastrandoSobreFrente.set(false);
     const file = event.dataTransfer?.files?.[0];
-    if (file) {
-      this.procesarArchivoImagen(file);
-    }
+    if (!file) return;
+    this.procesarArchivoImagen(file);
   }
 
   onArchivoSeleccionado(event: Event): void {
@@ -337,11 +350,20 @@ export class CredencialPersonal implements OnInit {
 
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        this.nuevoFrenteBase64.set(reader.result);
+      if (typeof reader.result !== 'string') {
+        this.errorFormularioFormato.set('No se pudo leer la imagen seleccionada.');
+        return;
       }
+      this.nuevoFrenteBase64.set(reader.result);
     };
+    reader.onerror = () => this.errorFormularioFormato.set('No se pudo leer la imagen seleccionada.');
     reader.readAsDataURL(file);
+  }
+
+  private restaurarVistaPreviaActual(): void {
+    const formatoActual = this.formatosFiltrados().find(formato => formato.id === this.formatoActivoId())
+      ?? this.formatosFiltrados()[0];
+    if (formatoActual) this.fondoFrente = formatoActual.frente;
   }
 
   quitarImagen(event: Event): void {
@@ -349,9 +371,11 @@ export class CredencialPersonal implements OnInit {
     event.stopPropagation();
     this.nuevoFrenteBase64.set('');
     this.nombreArchivoFrente.set('');
+    this.restaurarVistaPreviaActual();
   }
 
   guardarFormato(): void {
+    if (this.guardando()) return;
     const nombre = this.nuevoNombreFormato().trim();
     const frente = this.nuevoFrenteBase64();
 
@@ -367,28 +391,30 @@ export class CredencialPersonal implements OnInit {
     this.guardando.set(true);
     this.errorFormularioFormato.set('');
 
-    const idEditando = this.editandoFormatoId();
-    if (idEditando) {
-      this.formatos.update(lista =>
-        lista.map(item => (item.id === idEditando ? { ...item, nombre, frente } : item))
-      );
-      if (this.formatoActivoId() === idEditando) {
-        this.fondoFrente = frente;
-      }
-    } else {
-      const nuevoFormato: FormatoCredencial = {
-        id: `custom-${Date.now()}`,
+    try {
+      const idEditando = this.editandoFormatoId();
+      const actual = this.formatos();
+      const formatoGuardado: FormatoCredencial = {
+        id: idEditando ?? `custom-${Date.now()}`,
         nombre,
         frente,
-        orientacion: this.orientacion()
+        orientacion: idEditando
+          ? actual.find(item => item.id === idEditando)?.orientacion ?? this.orientacion()
+          : this.orientacion()
       };
-      this.formatos.update(lista => [...lista, nuevoFormato]);
-      this.seleccionarFormato(nuevoFormato);
-    }
+      const actualizados = idEditando
+        ? actual.map(item => item.id === idEditando ? formatoGuardado : item)
+        : [...actual, formatoGuardado];
 
-    this.persistirFormatos();
-    this.guardando.set(false);
-    this.cerrarFormularioFormato();
+      this.persistirFormatos(actualizados);
+      this.formatos.set(actualizados);
+      this.seleccionarFormato(formatoGuardado);
+      this.cerrarFormularioFormato();
+    } catch {
+      this.errorFormularioFormato.set('No se pudo guardar el diseño en este navegador. Revisa el espacio disponible.');
+    } finally {
+      this.guardando.set(false);
+    }
   }
 
   cerrarFormularioFormato(): void {
@@ -410,30 +436,46 @@ export class CredencialPersonal implements OnInit {
     try {
       const raw = localStorage.getItem(this.STORAGE_KEY);
       if (!raw) return;
-      const guardados = JSON.parse(raw) as FormatoCredencial[];
-      if (Array.isArray(guardados) && guardados.length > 0) {
-        const personalizados = guardados.filter(f => f.id.startsWith('custom-'));
-        if (personalizados.length > 0) {
-          this.formatos.update(base => [...base, ...personalizados]);
+      const guardados: unknown = JSON.parse(raw);
+      if (!Array.isArray(guardados)) return;
+      this.formatos.update(base => {
+        const porId = new Map(base.map(formato => [formato.id, formato]));
+        for (const item of guardados) {
+          if (!this.esFormatoCredencial(item)) continue;
+          porId.set(item.id, { ...item, orientacion: item.orientacion ?? 'VERTICAL' });
         }
-      }
+        return Array.from(porId.values());
+      });
+      const activo = this.formatos().find(formato => formato.id === this.formatoActivoId());
+      if (activo) this.fondoFrente = activo.frente;
     } catch {
       // Ignorar errores de almacenamiento
     }
   }
 
-  private persistirFormatos(): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      const personalizados = this.formatos().filter(f => f.id.startsWith('custom-'));
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(personalizados));
-    } catch {
-      this.errorFormularioFormato.set('No se pudo guardar en el navegador por límite de espacio.');
+  private esFormatoCredencial(formato: unknown): formato is FormatoCredencial {
+    if (typeof formato !== 'object' || formato === null) return false;
+    const registro = formato as Record<string, unknown>;
+    const orientacion = registro['orientacion'];
+    return typeof registro['id'] === 'string' &&
+      typeof registro['nombre'] === 'string' &&
+      typeof registro['frente'] === 'string' &&
+      (orientacion === undefined || orientacion === 'VERTICAL' || orientacion === 'HORIZONTAL');
+  }
+
+  private persistirFormatos(formatos: FormatoCredencial[]): void {
+    if (typeof localStorage === 'undefined') {
+      throw new Error('El almacenamiento local no está disponible.');
     }
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(formatos));
   }
 
   imprimirCredencial(): void {
     const p = this.datosCredencial();
+    if (!p) {
+      this.error.set('No se puede imprimir porque no se cargó el registro de personal.');
+      return;
+    }
     if (p.activo === false) {
       this.advertenciaBajaVisible.set(true);
       return;

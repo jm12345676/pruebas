@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Alumno as AlumnoApi, EstatusAlumno } from '../../models/alumno';
+import { timeout } from 'rxjs/operators';
 import { Nivel } from '../../models/nivel';
 import { BitacoraService } from '../../services/bitacora.service';
 import { AlumnoService } from '../../services/alumno.service';
@@ -37,6 +38,7 @@ export class Credenciales implements OnInit {
   private readonly nivelService = inject(NivelService);
   private readonly bitacoraService = inject(BitacoraService);
   error = signal('');
+  alumnoCargado = signal(false);
   estatusAlumno = signal<EstatusAlumno | null>(null);
   advertenciaBajaVisible = signal(false);
   private alumnoId: number | null = null;
@@ -56,21 +58,24 @@ export class Credenciales implements OnInit {
     }
 
     const matricula = this.route.snapshot.paramMap.get('matricula');
-    if (matricula) {
-      const alumno = navigationState.alumno;
-      if (alumno?.matricula === matricula) {
-        const nivel = navigationState.nivel?.id_nivel === alumno.id_nivel
-          ? navigationState.nivel
-          : undefined;
-        this.mostrarAlumno(alumno, nivel);
-      } else {
-        this.cargarAlumnoPorMatricula(matricula);
-      }
+    if (!matricula) {
+      this.error.set('No se indicó una matrícula válida.');
+      return;
+    }
+
+    const alumno = navigationState.alumno;
+    if (alumno?.matricula === matricula) {
+      const nivel = navigationState.nivel?.id_nivel === alumno.id_nivel
+        ? navigationState.nivel
+        : undefined;
+      this.mostrarAlumno(alumno, nivel);
+    } else {
+      this.cargarAlumnoPorMatricula(matricula);
     }
   }
 
   private cargarAlumnoPorMatricula(matricula: string): void {
-    this.alumnoService.getAll().subscribe({
+    this.alumnoService.getAll().pipe(timeout(20000)).subscribe({
       next: alumnos => {
         const encontrado = alumnos.find(alumno => alumno.matricula === matricula);
         if (!encontrado) {
@@ -93,6 +98,8 @@ export class Credenciales implements OnInit {
 
   private mostrarAlumno(alumno: AlumnoApi, nivel?: Nivel): void {
     this.alumnoId = alumno.id_alumno;
+    this.alumnoCargado.set(true);
+    this.error.set('');
     this.estatusAlumno.set(alumno.estatus ?? 'Activo');
     this.advertenciaBajaVisible.set(alumno.estatus === 'Baja');
     const nombre = alumno.nombre_completo?.trim() ||
@@ -108,7 +115,7 @@ export class Credenciales implements OnInit {
     }));
 
     if (!nivel && alumno.id_nivel) {
-      this.nivelService.getById(alumno.id_nivel).subscribe({
+      this.nivelService.getById(alumno.id_nivel).pipe(timeout(20000)).subscribe({
         next: nivel => this.alumno.update(actual => ({
           ...actual,
           carrera: actual.carrera || nivel.nombre,
@@ -468,7 +475,9 @@ export class Credenciales implements OnInit {
   }
 
   private persistirEnNavegador(lista: FormatoCredencial[]): void {
-    if (typeof localStorage === 'undefined') return;
+    if (typeof localStorage === 'undefined') {
+      throw new Error('El almacenamiento local no está disponible.');
+    }
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(lista));
   }
 
@@ -559,32 +568,43 @@ export class Credenciales implements OnInit {
     this.errorFormularioFormato.set('');
     const reader = new FileReader();
     reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        this.errorFormularioFormato.set('No se pudo leer la imagen seleccionada.');
+        return;
+      }
       const img = new Image();
       img.onload = () => {
-        // Redimensiona proporcionalmente al tamaño de credencial (máx. 900px) para guardar ligero y nítido
-        const maxDim = 900;
-        let w = img.width;
-        let h = img.height;
-        if (w > maxDim || h > maxDim) {
-          const escala = maxDim / Math.max(w, h);
-          w = Math.round(w * escala);
-          h = Math.round(h * escala);
-        }
+        try {
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const escala = maxDim / Math.max(w, h);
+            w = Math.round(w * escala);
+            h = Math.round(h * escala);
+          }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            this.errorFormularioFormato.set('No se pudo procesar la imagen seleccionada.');
+            return;
+          }
           ctx.drawImage(img, 0, 0, w, h);
           const pngBase64 = canvas.toDataURL('image/png');
           this.nuevoFrenteBase64.set(pngBase64);
           this.nombreArchivoFrente.set(file.name.replace(/\.[^.]+$/, '') + '.png');
           this.fondoFrente = pngBase64;
+        } catch {
+          this.errorFormularioFormato.set('No se pudo procesar la imagen seleccionada.');
         }
       };
-      img.src = reader.result as string;
+      img.onerror = () => this.errorFormularioFormato.set('El archivo seleccionado no es una imagen válida.');
+      img.src = reader.result;
     };
+    reader.onerror = () => this.errorFormularioFormato.set('No se pudo leer la imagen seleccionada.');
     reader.readAsDataURL(file);
   }
 
@@ -613,6 +633,7 @@ export class Credenciales implements OnInit {
   }
 
   guardarFormato(): void {
+    if (this.guardando()) return;
     const nombre = this.nuevoNombreFormato().trim();
     const frente = this.nuevoFrenteBase64();
     const idEnEdicion = this.editandoFormatoId();
@@ -655,7 +676,7 @@ export class Credenciales implements OnInit {
       this.nombreArchivoFrente.set('');
       this.panelActivo.set('NINGUNO');
     } catch {
-      this.errorFormularioFormato.set('La imagen es muy pesada para el navegador. Usa una imagen más ligera.');
+      this.errorFormularioFormato.set('No se pudo guardar el diseño en este navegador. Revisa el espacio disponible.');
     } finally {
       this.guardando.set(false);
     }
@@ -674,6 +695,10 @@ export class Credenciales implements OnInit {
   }
 
   imprimirCredencial(): void {
+    if (!this.alumnoCargado() || this.alumnoId === null) {
+      this.error.set('No se puede imprimir porque no se cargó un alumno válido.');
+      return;
+    }
     if (this.estatusAlumno() === 'Baja') {
       this.advertenciaBajaVisible.set(true);
       return;
@@ -682,7 +707,10 @@ export class Credenciales implements OnInit {
     this.panelActivo.set('NINGUNO');
 
     const nodo = this.areaImpresion?.nativeElement;
-    if (!nodo) return;
+    if (!nodo) {
+      this.error.set('No se encontró la vista previa para imprimir.');
+      return;
+    }
 
     const esHorizontal = this.orientacion() === 'HORIZONTAL';
     const pageW = esHorizontal ? '86mm' : '54mm';
@@ -704,6 +732,7 @@ export class Credenciales implements OnInit {
     const doc = iframe.contentDocument ?? iframe.contentWindow?.document;
     if (!doc) {
       iframe.remove();
+      this.error.set('No se pudo preparar la credencial para imprimir.');
       return;
     }
 
@@ -776,8 +805,20 @@ export class Credenciales implements OnInit {
 
     Promise.all(cargas).then(() => {
       setTimeout(() => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
+        const ventana = iframe.contentWindow;
+        if (!ventana) {
+          iframe.remove();
+          this.error.set('No se pudo abrir la ventana de impresión.');
+          return;
+        }
+        try {
+          ventana.focus();
+          ventana.print();
+        } catch {
+          iframe.remove();
+          this.error.set('No se pudo iniciar la impresión de la credencial.');
+          return;
+        }
         this.registrarConsulta();
         setTimeout(() => iframe.remove(), 1000);
       }, 150);
@@ -793,7 +834,7 @@ export class Credenciales implements OnInit {
       String(hoy.getDate()).padStart(2, '0')
     ].join('-');
 
-    this.bitacoraService.create({ fecha, id_alumno: this.alumnoId }).subscribe({
+    this.bitacoraService.create({ fecha, id_alumno: this.alumnoId }).pipe(timeout(20000)).subscribe({
       error: () => this.error.set('La credencial se imprimió, pero no se pudo registrar en la bitácora.')
     });
   }

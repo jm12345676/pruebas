@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { timeout } from 'rxjs/operators';
 import { CreatePersonal, Personal, TipoPersonal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
 import { MenuModulos } from '../menu-modulos/menu-modulos';
@@ -178,6 +179,7 @@ export class ListaPersonal implements OnInit {
 
   abrirNuevoPuesto(): void {
     this.nuevoPuesto = '';
+    this.formularioError.set('');
     this.creandoPuesto = true;
   }
 
@@ -198,8 +200,13 @@ export class ListaPersonal implements OnInit {
     if (!existente) {
       const actualizados = [...new Set([...this.puestosPersonalizados(), puestoFinal])];
       this.puestosPersonalizados.set(actualizados);
-      if (typeof localStorage !== 'undefined') {
+      try {
+        if (typeof localStorage === 'undefined') {
+          throw new Error('El almacenamiento local no está disponible.');
+        }
         localStorage.setItem(this.puestosStorageKey, JSON.stringify(actualizados));
+      } catch {
+        this.formularioError.set('El puesto se usará en este registro, pero no se pudo guardar en el catálogo del navegador.');
       }
     }
 
@@ -263,7 +270,7 @@ export class ListaPersonal implements OnInit {
       ? this.personalService.create(personal)
       : this.personalService.update(this.editandoId, personal);
 
-    solicitud.subscribe({
+    solicitud.pipe(timeout(20000)).subscribe({
       next: personalGuardado => {
         const vistaPrevia = this.fotoPreview();
         if (vistaPrevia) this.vistaPrevia.set(personalGuardado.id_personal, vistaPrevia);
@@ -289,7 +296,7 @@ export class ListaPersonal implements OnInit {
     this.cambiandoEstatusId.set(id_personal);
     this.error.set('');
 
-    this.personalService.update(id_personal, { ...datos, activo: nuevoEstado }).subscribe({
+    this.personalService.update(id_personal, { ...datos, activo: nuevoEstado }).pipe(timeout(20000)).subscribe({
       next: actualizado => {
         this.personalLista.update(lista =>
           lista.map(item => (item.id_personal === id_personal ? { ...item, activo: actualizado.activo } : item))
@@ -306,7 +313,7 @@ export class ListaPersonal implements OnInit {
   eliminar(personal: Personal): void {
     if (!confirm(`¿Eliminar a ${personal.nombre} (${personal.clave})? Esta acción no se puede deshacer.`)) return;
     this.error.set('');
-    this.personalService.delete(personal.id_personal).subscribe({
+    this.personalService.delete(personal.id_personal).pipe(timeout(20000)).subscribe({
       next: () => this.personalLista.update(registro => registro.filter(p => p.id_personal !== personal.id_personal)),
       error: error => this.error.set(error instanceof Error ? error.message : 'No se pudo eliminar el registro.')
     });
@@ -334,7 +341,7 @@ export class ListaPersonal implements OnInit {
   private cargarPersonal(): void {
     this.cargando.set(true);
     this.error.set('');
-    this.personalService.getAll().subscribe({
+    this.personalService.getAll().pipe(timeout(20000)).subscribe({
       next: personalLista => {
         this.personalLista.set(personalLista);
         this.cargando.set(false);

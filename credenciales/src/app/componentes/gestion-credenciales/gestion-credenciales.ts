@@ -40,7 +40,7 @@ export class GestionCredenciales implements OnInit {
 
   ngOnInit(): void {
     this.cargando = true;
-    this.alumnoService.getAll().subscribe({
+    this.alumnoService.getAll().pipe(timeout(20000)).subscribe({
       next: alumnos => {
         this.listaAlumno = alumnos;
         this.cargando = false;
@@ -127,7 +127,7 @@ export class GestionCredenciales implements OnInit {
     if (this.actualizandoId !== null) return;
     this.actualizandoId = alumno.id_alumno;
     this.error = '';
-    this.alumnoService.reactivar(alumno.id_alumno).subscribe({
+    this.alumnoService.reactivar(alumno.id_alumno).pipe(timeout(20000)).subscribe({
       next: alumnoActualizado => {
         this.listaAlumno = this.listaAlumno.map(item =>
           item.id_alumno === alumnoActualizado.id_alumno ? alumnoActualizado : item

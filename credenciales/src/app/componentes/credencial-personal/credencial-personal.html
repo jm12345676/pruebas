@@ -206,6 +206,9 @@
                 Aplicar año
               </button>
             </div>
+            @if (errorVigencias()) {
+              <p class="alerta-error-formato" role="alert">{{ errorVigencias() }}</p>
+            }
 
             <div class="grupo-edit-nivel">
               <span class="subtitulo-nivel">Bachillerato</span>
@@ -406,7 +409,7 @@
         aria-labelledby="modal-advertencia-baja-titulo">
         <h2 id="modal-advertencia-baja-titulo">No se puede imprimir la credencial</h2>
         <p>
-          {{ datosCredencial().nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
+          {{ personal()?.nombre ?? 'La persona' }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
           Reactiva al personal desde Gestión de personal si corresponde.
         </p>
         <button type="button" (click)="cerrarAdvertenciaBaja()">Entendido</button>

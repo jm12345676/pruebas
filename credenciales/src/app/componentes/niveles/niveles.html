@@ -67,6 +67,7 @@
               <button
                 class="btn-editar"
                 type="button"
+                [disabled]="eliminandoId() !== null"
                 title="Editar nivel"
                 aria-label="Editar nivel"
                 (click)="editar(n)">
@@ -80,7 +81,7 @@
 
               </button>
 
-              <button type="button" class="btn-editar" title="Eliminar nivel"
+              <button type="button" class="btn-editar" [disabled]="eliminandoId() !== null" title="Eliminar nivel"
                       aria-label="Eliminar nivel" (click)="eliminar(n)">
                 <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
                   <line x1="4" y1="7" x2="20" y2="7"/>
