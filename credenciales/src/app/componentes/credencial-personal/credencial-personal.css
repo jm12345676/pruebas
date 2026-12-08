@@ -1,11 +1,12 @@
 .contenedor-principal {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 20px;
   align-items: start;
-  max-width: 1280px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 20px;
+  box-sizing: border-box;
   font-family: 'Montserrat', system-ui, sans-serif;
   color: #0f172a;
 }
@@ -31,37 +32,41 @@
   background: #dbe0e8;
   border: 1.5px solid #1e293b;
   border-radius: 16px;
-  padding: 28px;
+  padding: 24px 20px;
+  box-sizing: border-box;
 }
 
 .credenciales-grid {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  gap: 32px;
+  gap: 28px;
   flex-wrap: wrap;
 }
 
 .credenciales-grid.modo-horizontal {
   flex-direction: column;
   align-items: center;
+  gap: 24px;
 }
 
 .credencial-card {
-  width: 280px;
+  width: 310px;
   background: #ffffff;
   border-radius: 14px;
-  padding: 12px;
+  padding: 14px;
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
 }
 
 .credencial-card.card-horizontal {
-  width: 446px;
+  width: 500px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .cred-header {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 700;
   color: #334155;
   margin-bottom: 8px;
 }
@@ -89,7 +94,7 @@
   pointer-events: none;
 }
 
-/* ==================== FRENTE VERTICAL (ALINEADO Y SIN FOTO) ==================== */
+/* ==================== FRENTE VERTICAL ==================== */
 .capa-datos-frente {
   position: relative;
   z-index: 2;
@@ -101,106 +106,119 @@
 }
 
 .contenedor-foto.foto-vacia {
-  margin-top: 39%;
-  width: 34%;
-  aspect-ratio: 1 / 1.06;
+  margin-top: 37%;
+  width: 38%;
+  aspect-ratio: 1 / 1.08;
   background: #cbd5e1;
-  border: 2px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
   flex-shrink: 0;
 }
 
 .bloque-textos-frente {
   width: 100%;
-  padding: 10px 14px 16px;
+  padding: 12px 16px 18px;
   box-sizing: border-box;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   flex: 1;
 }
 
 .nombre-alumno {
-  margin-top: 2px;
-  font-size: 0.78rem;
+  margin-top: 4px;
+  font-size: 0.92rem;
   font-weight: 800;
   color: #0b3866;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  line-height: 1.22;
+  line-height: 1.25;
 }
 
 .datos-inferiores-frente {
   margin-top: auto;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   width: 100%;
 }
 
 .carrera-alumno {
-  max-width: 84%;
-  font-size: 0.71rem;
+  max-width: 90%;
+  font-size: 0.82rem;
   font-weight: 700;
   color: #0f172a;
-  line-height: 1.22;
+  line-height: 1.25;
 }
 
 .meta-personal {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  font-size: 0.58rem;
+  gap: 6px;
+  font-size: 0.68rem;
   color: #334155;
 }
 
 .sede-alumno {
-  font-size: 0.58rem;
-  font-weight: 700;
+  font-size: 0.7rem;
+  font-weight: 800;
   text-transform: uppercase;
   color: #0b3866;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 /* ==================== FRENTE HORIZONTAL ==================== */
 .card-horizontal .capa-datos-frente {
   flex-direction: row;
   align-items: center;
-  padding: 86px 22px 14px;
+  padding: 96px 24px 16px;
   box-sizing: border-box;
-  gap: 18px;
+  gap: 22px;
 }
 
 .card-horizontal .contenedor-foto.foto-vacia {
   margin-top: 0;
-  width: 108px;
+  width: 132px;
+  aspect-ratio: 1 / 1.08;
   flex-shrink: 0;
 }
 
 .card-horizontal .bloque-textos-frente {
-  padding: 0;
+  padding: 4px 0;
   text-align: left;
   align-items: flex-start;
   justify-content: center;
+  gap: 8px;
 }
 
 .card-horizontal .nombre-alumno {
-  font-size: 0.9rem;
+  margin-top: 0;
+  font-size: 1.06rem;
+  line-height: 1.22;
 }
 
 .card-horizontal .datos-inferiores-frente {
-  margin-top: 6px;
+  margin-top: 2px;
   margin-bottom: 0;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
 }
 
 .card-horizontal .carrera-alumno {
   max-width: 100%;
+  font-size: 0.84rem;
+}
+
+.card-horizontal .meta-personal {
+  font-size: 0.72rem;
+}
+
+.card-horizontal .sede-alumno {
   font-size: 0.74rem;
 }
 
@@ -211,7 +229,7 @@
   width: 100%;
   height: 100%;
   background: #ffffff;
-  padding: 12px 10px 9px;
+  padding: 14px 12px 10px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -220,42 +238,42 @@
 
 .zona-superior-reverso {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
   align-items: start;
 }
 
 .tabla-vigencia-niveles {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .vigencia-encabezado {
-  font-size: 0.58rem;
+  font-size: 0.64rem;
   font-weight: 800;
   text-align: center;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   color: #0f172a;
 }
 
 .grupo-nivel {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
 }
 
 .celdas-periodos {
   flex: 1;
-  border: 1.2px solid #0f172a;
+  border: 1.3px solid #0f172a;
 }
 
 .celda-periodo {
-  font-size: 0.44rem;
+  font-size: 0.5rem;
   font-weight: 600;
-  line-height: 1.18;
+  line-height: 1.22;
   text-align: center;
-  padding: 2.5px 1px;
+  padding: 3.5px 2px;
   color: #0f172a;
   border-bottom: 1px dashed #64748b;
 }
@@ -267,7 +285,7 @@
 .etiqueta-nivel-vertical {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 0.4rem;
+  font-size: 0.45rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #1e293b;
@@ -284,44 +302,44 @@
 
 .texto-acreditacion {
   margin: 0;
-  font-size: 0.52rem;
-  line-height: 1.28;
+  font-size: 0.6rem;
+  line-height: 1.32;
   color: #0f172a;
 }
 
 .badge-vigencia-activa {
-  margin-top: 4px;
-  padding: 2px 6px;
+  margin-top: 6px;
+  padding: 3px 8px;
   background: #f1f5f9;
   border: 1px solid #0f172a;
-  font-size: 0.5rem;
+  font-size: 0.56rem;
   font-weight: 700;
 }
 
 .bloque-firma {
-  margin-top: 20px;
+  margin-top: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
 .img-firma-autoridad {
-  height: 46px;
+  height: 54px;
   width: auto;
   object-fit: contain;
   mix-blend-mode: multiply;
 }
 
 .autoridad-nombre {
-  margin-top: 2px;
-  font-size: 0.66rem;
+  margin-top: 3px;
+  font-size: 0.74rem;
   font-weight: 700;
   color: #0f172a;
 }
 
 .autoridad-cargo {
-  font-size: 0.53rem;
-  line-height: 1.2;
+  font-size: 0.6rem;
+  line-height: 1.25;
   color: #1e293b;
 }
 
@@ -335,63 +353,63 @@
 
 .contenedor-codigo-barras {
   position: relative;
-  width: 84%;
+  width: 88%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .img-codigo-barras {
   width: 100%;
-  height: 46px;
+  height: 52px;
   object-fit: fill;
 }
 
 .codigo-num {
   position: relative;
-  margin-top: -12px;
-  padding: 0 6px;
+  margin-top: -13px;
+  padding: 0 7px;
   background: #ffffff;
-  font-size: 0.58rem;
+  font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #0f172a;
 }
 
 .img-qr-credencial {
-  width: 58px;
-  height: 58px;
+  width: 66px;
+  height: 66px;
 }
 
 .codigo-num-qr {
-  margin-top: 2px;
-  font-size: 0.55rem;
+  margin-top: 3px;
+  font-size: 0.6rem;
   font-weight: 700;
 }
 
 .info-emergencia {
-  line-height: 1.22;
+  line-height: 1.26;
 }
 
 .emergencia-titulo {
   margin: 0;
-  font-size: 0.52rem;
+  font-size: 0.58rem;
   color: #0f172a;
 }
 
 .emergencia-tel {
   display: block;
-  font-size: 0.65rem;
+  font-size: 0.74rem;
   font-weight: 800;
   color: #0f172a;
-  margin: 1px 0 2px;
+  margin: 1px 0 3px;
 }
 
 .direccion-txt,
 .contacto-txt {
   margin: 0;
-  font-size: 0.48rem;
+  font-size: 0.54rem;
   color: #0f172a;
 }
 
@@ -399,25 +417,79 @@
   font-weight: 600;
 }
 
-/* ==================== REVERSO HORIZONTAL ==================== */
+/* ==================== REVERSO HORIZONTAL (DISTRIBUCIÓN EN 2 COLUMNAS SIN RECORTES) ==================== */
 .card-horizontal .capa-datos-reverso {
-  padding: 12px 16px 10px;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  column-gap: 14px;
+  row-gap: 8px;
+  padding: 12px 16px;
+  box-sizing: border-box;
 }
 
 .card-horizontal .zona-superior-reverso {
-  grid-template-columns: 88px minmax(0, 1fr);
+  display: contents;
+}
+
+.card-horizontal .tabla-vigencia-niveles {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  justify-content: space-between;
+  height: 100%;
+  gap: 4px;
+}
+
+.card-horizontal .vigencia-encabezado {
+  font-size: 0.66rem;
+}
+
+.card-horizontal .celda-periodo {
+  font-size: 0.52rem;
+  padding: 3px 2px;
+}
+
+.card-horizontal .etiqueta-nivel-vertical {
+  font-size: 0.46rem;
+}
+
+.card-horizontal .columna-acreditacion-firma {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: center;
+  padding-top: 0;
+}
+
+.card-horizontal .texto-acreditacion {
+  font-size: 0.64rem;
+  line-height: 1.3;
 }
 
 .card-horizontal .bloque-firma {
-  margin-top: 8px;
+  margin-top: 10px;
+}
+
+.card-horizontal .img-firma-autoridad {
+  height: 46px;
+}
+
+.card-horizontal .autoridad-nombre {
+  font-size: 0.78rem;
+}
+
+.card-horizontal .autoridad-cargo {
+  font-size: 0.62rem;
 }
 
 .card-horizontal .zona-inferior-reverso {
+  grid-column: 2;
+  grid-row: 2;
   flex-direction: row;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
   text-align: right;
+  margin-bottom: 0;
 }
 
 .card-horizontal .contenedor-codigo-barras {
@@ -425,11 +497,38 @@
   margin-bottom: 0;
 }
 
+.card-horizontal .img-codigo-barras {
+  height: 44px;
+}
+
+.card-horizontal .img-qr-credencial {
+  width: 58px;
+  height: 58px;
+}
+
+.card-horizontal .info-emergencia {
+  flex: 1;
+  line-height: 1.24;
+}
+
+.card-horizontal .emergencia-titulo {
+  font-size: 0.56rem;
+}
+
+.card-horizontal .emergencia-tel {
+  font-size: 0.72rem;
+}
+
+.card-horizontal .direccion-txt,
+.card-horizontal .contacto-txt {
+  font-size: 0.52rem;
+}
+
 /* ==================== CONTROLES LATERALES ==================== */
 .seccion-controles {
   background: #ffffff;
   border-radius: 18px;
-  padding: 20px;
+  padding: 18px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
@@ -438,7 +537,7 @@
 
 .etiqueta-estado {
   text-align: center;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: #163e6c;
 }
@@ -490,7 +589,7 @@
   background: #163e6c;
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -513,7 +612,7 @@
   background: #64748b;
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -555,7 +654,7 @@
   border-radius: 8px;
   background: #f8fafc;
   font-family: inherit;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: #1e293b;
   cursor: pointer;
@@ -675,6 +774,12 @@
   border-radius: 16px;
   padding: 24px;
   text-align: center;
+}
+
+@media (max-width: 1080px) {
+  .contenedor-principal {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media print {
