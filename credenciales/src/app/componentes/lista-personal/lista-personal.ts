@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -51,9 +51,10 @@ export class ListaPersonal implements OnInit {
   private readonly personalService = inject(PersonalService);
   private readonly puestosStorageKey = 'ives_puestos_personalizados';
   private readonly routeData = toSignal(this.route.data, { initialValue: { modo: 'personal' } });
+  readonly modoVista = input<'maestros' | 'personal' | null>(null);
 
   readonly modo = computed<'maestros' | 'personal'>(() =>
-    this.routeData()['modo'] === 'maestros' ? 'maestros' : 'personal'
+    this.modoVista() ?? (this.routeData()['modo'] === 'maestros' ? 'maestros' : 'personal')
   );
   readonly esModoMaestros = computed(() => this.modo() === 'maestros');
 

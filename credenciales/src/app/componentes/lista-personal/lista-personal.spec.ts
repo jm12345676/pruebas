@@ -58,6 +58,7 @@ describe('ListaPersonal', () => {
     expect(fixture.nativeElement.textContent).toContain('RICO POZOS ROXANA');
     expect(fixture.nativeElement.textContent).not.toContain('DOCENTE DE PRUEBA');
     expect(componente.esModoMaestros()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.tabla-simple.vidrio .tabla')).toBeTruthy();
     componente.abrirCrear();
     fixture.detectChanges();
     expect(componente.personalForm.tipo_personal).toBe('Administrativo');
@@ -99,6 +100,7 @@ describe('ListaPersonal en modo maestros', () => {
     expect(componente.esModoMaestros()).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('DOCENTE DE PRUEBA');
     expect(fixture.nativeElement.textContent).not.toContain('RICO POZOS ROXANA');
+    expect(fixture.nativeElement.querySelector('.tabla-simple.vidrio .tabla')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('thead').textContent).toContain('Especialidad');
     expect(fixture.nativeElement.querySelector('thead').textContent).not.toContain('Tipo');
     expect(fixture.nativeElement.querySelectorAll('.grupo-pills').length).toBe(1);

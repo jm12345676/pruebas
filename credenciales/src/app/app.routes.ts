@@ -6,6 +6,7 @@ import { BitacoraComponent } from './componentes/bitacora/bitacora';
 import { CrearAlumno } from './componentes/crearalumnos/crearalumnos';
 import { EditarAlumno } from './componentes/editaralumno/editaralumno';
 import { ListaPersonal } from './componentes/lista-personal/lista-personal';
+import { ListaMaestros } from './componentes/lista-maestros/lista-maestros';
 import { CredencialPersonal } from './componentes/credencial-personal/credencial-personal';
 
 export const routes: Routes = [
@@ -24,7 +25,7 @@ export const routes: Routes = [
 
   { path: 'editaralumno/:id', component: EditarAlumno },
 
-  { path: 'maestros', component: ListaPersonal, data: { modo: 'maestros' } },
+  { path: 'maestros', component: ListaMaestros },
 
   { path: 'personal', component: ListaPersonal, data: { modo: 'personal' } },
 
