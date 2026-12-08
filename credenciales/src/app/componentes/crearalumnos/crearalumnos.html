@@ -121,7 +121,7 @@
           </div>
           <div class="campo">
             <label for="vigencia">Vigencia</label>
-            <input id="vigencia" type="date" [(ngModel)]="vigencia">
+            <input id="vigencia" type="month" [(ngModel)]="vigencia">
           </div>
         </div>
       </section>
@@ -199,6 +199,24 @@
 
   @if (error) {
     <p class="foto-nota" role="alert">{{ error }}</p>
+  }
+
+  @if (modalMatriculaDuplicada) {
+    <div class="modal-overlay" (click)="cerrarModalMatriculaDuplicada()">
+      <section
+        class="modal-matricula"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="modal-matricula-titulo"
+        (click)="$event.stopPropagation()">
+        <div class="modal-icono" aria-hidden="true">!</div>
+        <h2 id="modal-matricula-titulo">Esta matrícula ya está en uso</h2>
+        <p>Ingresa una matrícula diferente para continuar.</p>
+        <button type="button" class="btn-entendido" (click)="cerrarModalMatriculaDuplicada()">
+          Entendido
+        </button>
+      </section>
+    </div>
   }
 
 </div>

@@ -80,10 +80,9 @@ export class CrearAlumno implements OnInit {
 
     this.guardando = true;
     this.error = '';
-    const fotoGuardada = this.fotoVistaPrevia() || 'sin_foto.jpg';
     const alumno: CreateAlumno = {
       ...this.nuevo,
-      fotografia: fotoGuardada,
+      fotografia: this.nombreArchivoFotografia || 'sin_foto.jpg',
       vigencia: this.vigencia || null,
       nombre,
       apellido_paterno: apellidoPaterno,
@@ -96,17 +95,9 @@ export class CrearAlumno implements OnInit {
     this.alumnoService.create(alumno).pipe(timeout(20000)).subscribe({
       next: alumnoCreado => {
         const nivel = this.niveles().find(item => item.id_nivel === alumnoCreado.id_nivel);
-        const fotoPreview = this.fotoVistaPrevia();
-        if (fotoPreview) {
-          try {
-            localStorage.setItem(`ives_alumno_foto_${alumnoCreado.id_alumno}`, fotoPreview);
-          } catch {
-            // La vista previa seguirá disponible mediante el estado de navegación.
-          }
-        }
         this.router.navigate(
           ['/credencial', alumnoCreado.matricula],
-          { state: { vigencia: this.vigencia, alumno: alumnoCreado, nivel, fotoPreview } }
+          { state: { vigencia: this.vigencia, alumno: alumnoCreado, nivel } }
         );
       },
       error: err => {

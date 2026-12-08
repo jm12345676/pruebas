@@ -60,7 +60,8 @@ describe('Editaralumno', () => {
     component.guardar();
 
     const payload = updateSpy.mock.calls[0][1] as CreateAlumno;
-    expect(payload.fotografia).toMatch(/^data:image\/jpeg;base64,/);
+    expect(payload.fotografia).toBe(file.name.slice(0, 50));
+    expect(payload.fotografia).not.toMatch(/^data:/);
   });
 
   it('envía sin_foto.jpg cuando no se selecciona una imagen', () => {

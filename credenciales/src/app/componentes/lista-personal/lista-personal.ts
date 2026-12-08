@@ -273,14 +273,7 @@ export class ListaPersonal implements OnInit {
     solicitud.pipe(timeout(20000)).subscribe({
       next: personalGuardado => {
         const vistaPrevia = this.fotoPreview();
-        if (vistaPrevia) {
-          this.vistaPrevia.set(personalGuardado.id_personal, vistaPrevia);
-          try {
-            localStorage.setItem(`ives_personal_foto_${personalGuardado.id_personal}`, vistaPrevia);
-          } catch {
-            // La vista previa puede seguir disponible durante esta sesión.
-          }
-        }
+        if (vistaPrevia) this.vistaPrevia.set(personalGuardado.id_personal, vistaPrevia);
         else if (personal.fotografia === 'sin_foto.jpg') this.vistaPrevia.delete(personalGuardado.id_personal);
         this.guardando.set(false);
         this.modalAbierto = false;

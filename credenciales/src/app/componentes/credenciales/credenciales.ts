@@ -43,7 +43,6 @@ export class Credenciales implements OnInit {
   advertenciaBajaVisible = signal(false);
   private alumnoId: number | null = null;
   private vigenciaLocal = '';
-  private fotoPreviewLocal = '';
 
   ngOnInit(): void {
     this.cargarPlantillaHorizontalDesdeBase();
@@ -51,10 +50,7 @@ export class Credenciales implements OnInit {
 
     const navigationState = typeof history === 'undefined' || history.state === null
       ? {}
-      : history.state as { vigencia?: unknown; alumno?: AlumnoApi; nivel?: Nivel; fotoPreview?: unknown };
-    if (typeof navigationState.fotoPreview === 'string') {
-      this.fotoPreviewLocal = navigationState.fotoPreview;
-    }
+      : history.state as { vigencia?: unknown; alumno?: AlumnoApi; nivel?: Nivel };
     const vigencia = navigationState.vigencia;
     if (typeof vigencia === 'string') {
       this.vigenciaLocal = vigencia;
@@ -106,9 +102,6 @@ export class Credenciales implements OnInit {
     this.error.set('');
     this.estatusAlumno.set(alumno.estatus ?? 'Activo');
     this.advertenciaBajaVisible.set(alumno.estatus === 'Baja');
-    if (!this.fotoPreviewLocal) {
-      this.fotoPreviewLocal = this.leerFotoGuardada(alumno.id_alumno);
-    }
     const nombre = alumno.nombre_completo?.trim() ||
       `${alumno.nombre} ${alumno.apellido_paterno} ${alumno.apellido_materno}`.replace(/\s+/g, ' ').trim();
     this.alumno.update(actual => ({
@@ -116,7 +109,7 @@ export class Credenciales implements OnInit {
       nombre: nombre.toUpperCase(),
       matricula: alumno.matricula,
       carrera: nivel?.nombre ?? alumno.nombre_nivel ?? '',
-      foto: this.fotoPreviewLocal || this.resolverFotoAlumno(alumno.fotografia),
+      foto: alumno.fotografia,
       rvoe: nivel?.rvoe ?? '',
       vigencia: this.vigenciaLocal || alumno.vigencia || actual.vigencia
     }));
@@ -130,30 +123,6 @@ export class Credenciales implements OnInit {
         })),
         error: () => this.error.set('No se pudo cargar el nivel académico del alumno.')
       });
-    }
-  }
-
-  private resolverFotoAlumno(raw: string): string {
-    const valor = String(raw ?? '').trim();
-    if (!valor || valor === 'sin_foto.jpg') return '';
-    if (valor.startsWith('data:image/') || valor.startsWith('http://') || valor.startsWith('https://')) {
-      return valor;
-    }
-    if (valor.startsWith('/')) return `http://localhost:5020${valor}`;
-    if (valor.startsWith('uploads/') || valor.includes('/')) {
-      return `http://localhost:5020/${valor.replace(/^\/+/, '')}`;
-    }
-    if (valor.startsWith('iVBOR')) return `data:image/png;base64,${valor}`;
-    if (/^[A-Za-z0-9+/=\r\n]+$/.test(valor)) return `data:image/jpeg;base64,${valor}`;
-    return `http://localhost:5020/uploads/alumnos/${encodeURIComponent(valor)}`;
-  }
-
-  private leerFotoGuardada(id: number): string {
-    if (typeof localStorage === 'undefined') return '';
-    try {
-      return localStorage.getItem(`ives_alumno_foto_${id}`) ?? '';
-    } catch {
-      return '';
     }
   }
 

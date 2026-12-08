@@ -1,5 +1,5 @@
-﻿<div class="contenedor-principal">
-  <a routerLink="/personal" class="btn-regresar no-print">&#8592; Regresar</a>
+<div class="contenedor-principal">
+  <a [routerLink]="personal() && esMaestro() ? '/maestros' : '/personal'" class="btn-regresar no-print">&#8592; Regresar</a>
 
   @if (error()) {
     <p class="alerta-estado error no-print" role="alert">{{ error() }}</p>
@@ -25,20 +25,14 @@
               (error)="onErrorImagen($event)">
 
             <div class="capa-datos-frente">
-              <!-- RECUADRO VACÍO PARA FOTOGRAFÍA (SIN IMAGEN) -->
+              <!-- RECUADRO VACÍO PARA FOTOGRAFÍA -->
               <div class="contenedor-foto foto-vacia" aria-label="Espacio para fotografía"></div>
 
+              <!-- DATOS CENTRADOS SIN CLAVE, NO. EMPLEADO NI CAMPUS -->
               <div class="bloque-textos-frente">
                 <div class="nombre-alumno">{{ persona.nombre }}</div>
-
-                <div class="datos-inferiores-frente">
+                <div class="zona-puesto-centrada">
                   <div class="carrera-alumno">{{ persona.puesto }}</div>
-                  <div class="meta-personal">
-                    <span><strong>Clave:</strong> {{ persona.clave }}</span>
-                    <span class="separador-meta">&bull;</span>
-                    <span><strong>No. Emp:</strong> {{ persona.num_empleado }}</span>
-                  </div>
-                  <div class="sede-alumno">{{ persona.sede }}</div>
                 </div>
               </div>
             </div>
@@ -62,8 +56,8 @@
                   <!-- BACHILLERATO -->
                   <div class="grupo-nivel">
                     <div class="celdas-periodos">
-                      <div class="celda-periodo">AGO {{ anioBase() }}<br>ENE {{ anioBase() + 1 }}</div>
-                      <div class="celda-periodo">FEB {{ anioBase() + 1 }}<br>JUL {{ anioBase() + 1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().bach1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().bach2 }}</div>
                     </div>
                     <span class="etiqueta-nivel-vertical">BACHILLERATO</span>
                   </div>
@@ -71,9 +65,9 @@
                   <!-- LICENCIATURA -->
                   <div class="grupo-nivel">
                     <div class="celdas-periodos">
-                      <div class="celda-periodo">SEP {{ anioBase() }}<br>DIC {{ anioBase() }}</div>
-                      <div class="celda-periodo">ENE {{ anioBase() + 1 }}<br>ABR {{ anioBase() + 1 }}</div>
-                      <div class="celda-periodo">MAY {{ anioBase() + 1 }}<br>AGO {{ anioBase() + 1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().lic1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().lic2 }}</div>
+                      <div class="celda-periodo">{{ vigencias().lic3 }}</div>
                     </div>
                     <span class="etiqueta-nivel-vertical">LICENCIATURA</span>
                   </div>
@@ -81,8 +75,8 @@
                   <!-- POSGRADO -->
                   <div class="grupo-nivel">
                     <div class="celdas-periodos">
-                      <div class="celda-periodo">SEP {{ anioBase() }}<br>FEB {{ anioBase() + 1 }}</div>
-                      <div class="celda-periodo">MAR {{ anioBase() + 1 }}<br>AGO {{ anioBase() + 1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().pos1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().pos2 }}</div>
                     </div>
                     <span class="etiqueta-nivel-vertical">POSGRADO</span>
                   </div>
@@ -95,10 +89,6 @@
                     <strong>{{ persona.puesto }}</strong> del<br>
                     Bachillerato y la Universidad IVES
                   </p>
-
-                  @if (vigencia() !== '—') {
-                    <div class="badge-vigencia-activa">VIGENCIA: {{ vigencia() }}</div>
-                  }
 
                   <div class="bloque-firma">
                     <img
@@ -117,7 +107,7 @@
 
               <!-- ZONA INFERIOR: CÓDIGO DE BARRAS / QR + EMERGENCIA + CONTACTO -->
               <div class="zona-inferior-reverso">
-                <div class="contenedor-codigo-barras">
+                <div class="contenedor-codigo-barras" [class.modo-qr]="tipoCodigo() === 'QR'">
                   @if (tipoCodigo() === 'BARRAS') {
                     <img
                       [src]="codigoBarras()"
@@ -134,7 +124,6 @@
                       alt="Código QR {{ codigoCompuesto() }}"
                       draggable="false"
                       (error)="onErrorImagen($event)">
-                    <span class="codigo-num-qr">{{ codigoCompuesto() }}</span>
                   }
                 </div>
 
@@ -191,21 +180,94 @@
         </p>
       }
 
-      <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">CAMBIAR VIGENCIA</button>
+      <!-- OPCIÓN DE EDITAR VIGENCIAS SOLO PARA CREDENCIALES DE MAESTRO/DOCENTE -->
+      @if (esMaestro()) {
+        <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">
+          {{ panelActivo() === 'VIGENCIA' ? 'CERRAR VIGENCIAS' : 'CAMBIAR VIGENCIA' }}
+        </button>
 
-      @if (panelActivo() === 'VIGENCIA') {
-        <section class="panel-formatos">
-          <p class="titulo-formatos">Año base o vigencia (Ej. 2026 o AGO 2028)</p>
-          <div class="fila-input-vigencia">
-            <input
-              #inputVigencia
-              type="text"
-              class="input-vigencia"
-              [value]="vigencia() === '—' ? anioBase() : vigencia()"
-              (keyup.enter)="actualizarVigencia(inputVigencia.value)">
-            <button type="button" class="btn-aplicar-vigencia" (click)="actualizarVigencia(inputVigencia.value)">OK</button>
-          </div>
-        </section>
+        @if (panelActivo() === 'VIGENCIA') {
+          <section class="panel-formatos panel-vigencias-docente">
+            <p class="titulo-formatos">Editar vigencias (Docente)</p>
+
+            <div class="fila-anio-rapido">
+              <input
+                #inputAnio
+                type="number"
+                class="input-vigencia"
+                [value]="anioBase()"
+                min="2020"
+                max="2099"
+                placeholder="Año base (2026)">
+              <button
+                type="button"
+                class="btn-aplicar-vigencia"
+                (click)="generarVigenciasPorAnio(inputAnio.value)">
+                Aplicar año
+              </button>
+            </div>
+            @if (errorVigencias()) {
+              <p class="alerta-error-formato" role="alert">{{ errorVigencias() }}</p>
+            }
+
+            <div class="grupo-edit-nivel">
+              <span class="subtitulo-nivel">Bachillerato</span>
+              <div class="grid-inputs-vigencia">
+                <input
+                  type="text"
+                  class="input-celda-vigencia"
+                  [value]="vigencias().bach1"
+                  (input)="actualizarCeldaVigencia('bach1', $any($event.target).value)">
+                <input
+                  type="text"
+                  class="input-celda-vigencia"
+                  [value]="vigencias().bach2"
+                  (input)="actualizarCeldaVigencia('bach2', $any($event.target).value)">
+              </div>
+            </div>
+
+            <div class="grupo-edit-nivel">
+              <span class="subtitulo-nivel">Licenciatura</span>
+              <div class="grid-inputs-vigencia">
+                <input
+                  type="text"
+                  class="input-celda-vigencia"
+                  [value]="vigencias().lic1"
+                  (input)="actualizarCeldaVigencia('lic1', $any($event.target).value)">
+                <input
+                  type="text"
+                  class="input-celda-vigencia"
+                  [value]="vigencias().lic2"
+                  (input)="actualizarCeldaVigencia('lic2', $any($event.target).value)">
+                <input
+                  type="text"
+                  class="input-celda-vigencia"
+                  [value]="vigencias().lic3"
+                  (input)="actualizarCeldaVigencia('lic3', $any($event.target).value)">
+              </div>
+            </div>
+
+            <div class="grupo-edit-nivel">
+              <span class="subtitulo-nivel">Posgrado</span>
+              <div class="grid-inputs-vigencia">
+                <input
+                  type="text"
+                  class="input-celda-vigencia"
+                  [value]="vigencias().pos1"
+                  (input)="actualizarCeldaVigencia('pos1', $any($event.target).value)">
+                <input
+                  type="text"
+                  class="input-celda-vigencia"
+                  [value]="vigencias().pos2"
+                  (input)="actualizarCeldaVigencia('pos2', $any($event.target).value)">
+              </div>
+            </div>
+
+            <button type="button" class="btn-editar-formato" (click)="panelActivo.set('NINGUNO')">
+              Listo
+            </button>
+          </section>
+        }
       }
 
       <div class="botones-secundarios">
@@ -347,7 +409,7 @@
         aria-labelledby="modal-advertencia-baja-titulo">
         <h2 id="modal-advertencia-baja-titulo">No se puede imprimir la credencial</h2>
         <p>
-          {{ datosCredencial().nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
+          {{ personal()?.nombre ?? 'La persona' }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
           Reactiva al personal desde Gestión de personal si corresponde.
         </p>
         <button type="button" (click)="cerrarAdvertenciaBaja()">Entendido</button>
