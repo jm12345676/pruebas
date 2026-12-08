@@ -3,7 +3,7 @@
 
 .pagina-personal {
   min-height: 100vh;
-  padding: 28px 36px;
+  padding: 30px 36px 40px;
   box-sizing: border-box;
   background: #ffffff;
   color: #1e293b;
@@ -16,7 +16,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 20px;
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 }
 
 .barra-superior > app-menu-modulos { margin-left: auto; }
@@ -25,15 +25,15 @@
 .titulo-bloque h1 {
   margin: 0;
   color: #1e293b;
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: 2rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 .titulo-bloque p {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   color: #64748b;
-  font-size: .88rem;
+  font-size: 1rem;
   font-weight: 500;
 }
 .buscador {
@@ -57,7 +57,7 @@
   background: #fff;
   color: #1e293b;
   font: inherit;
-  font-size: .86rem;
+  font-size: .9rem;
   transition: border-color .18s, box-shadow .18s;
 }
 .buscador input::placeholder { color: #94a3b8; }
@@ -74,7 +74,7 @@
   background: #141e30;
   color: #fff;
   font: inherit;
-  font-size: .82rem;
+  font-size: .85rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -109,7 +109,7 @@
   background: #fff;
   color: #334155;
   font: inherit;
-  font-size: .8rem;
+  font-size: .85rem;
   font-weight: 600;
   cursor: pointer;
   transition: background .16s, color .16s, border-color .16s;
@@ -140,7 +140,7 @@
   background: #fff;
   color: #334155;
   font: inherit;
-  font-size: .8rem;
+  font-size: .85rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -152,6 +152,8 @@
   overflow: hidden;
   border-radius: 10px;
 }
+
+.tabla-maestros-contenedor { overflow: hidden; }
 
 .tabla {
   width: 100%;
@@ -182,6 +184,21 @@
 .col-puesto { width: 20%; }
 .col-estatus { width: 12%; }
 .col-acciones { width: 235px; }
+
+.tabla-maestros { width: 100%; min-width: 0; }
+.maestro-clave { width: 8%; }
+.maestro-numero { width: 10%; }
+.maestro-nombre { width: 14%; }
+.maestro-acciones { width: 9%; }
+.maestro-cedula { width: 13%; }
+.maestro-puesto { width: 14%; }
+.maestro-especialidad { width: 12%; }
+.maestro-departamento { width: 12%; }
+.maestro-nivel { width: 8%; }
+.tabla-maestros .acciones-fila { gap: 4px; }
+.tabla-maestros .btn-icono { width: 28px; height: 28px; }
+.tabla-maestros .btn-icono:disabled { opacity: .45; cursor: not-allowed; }
+.tabla-maestros .btn-horario { color: #64748b; }
 
 .tabla td {
   height: 38px;
@@ -222,9 +239,22 @@
 .tabla-simple.vidrio .tabla th:first-child { border-radius: 999px 0 0 999px; }
 .tabla-simple.vidrio .tabla th:last-child { border-radius: 0 999px 999px 0; }
 .tabla-simple.vidrio .tabla tbody tr:last-child td { border-bottom: 1px solid #cbd5e1; }
+.tabla-simple.vidrio .tabla tbody tr:last-child td:first-child { border-bottom-left-radius: 14px; }
+.tabla-simple.vidrio .tabla tbody tr:last-child td:last-child { border-bottom-right-radius: 14px; }
 .tabla-simple.vidrio .tabla tbody tr:first-child td:first-child { border-top-left-radius: 14px; }
 .tabla-simple.vidrio .tabla tbody tr:first-child td:last-child { border-top-right-radius: 14px; }
 .tabla-simple.vidrio .tabla tbody tr:first-child td { border-top: none; }
+.tabla-simple.vidrio .tabla-maestros th,
+.tabla-simple.vidrio .tabla-maestros td {
+  padding: 7px 6px;
+  font-size: .76rem;
+  overflow-wrap: anywhere;
+}
+.tabla-simple.vidrio .tabla-maestros th { font-size: .72rem; }
+.tabla-simple.vidrio .tabla-maestros .acciones-fila { gap: 4px; }
+.tabla-simple.vidrio .tabla-maestros .btn-icono { width: 28px; height: 28px; }
+.tabla-simple.vidrio .tabla-maestros .btn-icono:disabled { opacity: .45; cursor: not-allowed; }
+.tabla-simple.vidrio .tabla-maestros .btn-horario { color: #64748b; }
 
 .badge-tipo {
   display: inline-flex;
@@ -408,11 +438,58 @@
 }
 
 @media (max-width: 760px) {
-  .tabla-simple { overflow-x: auto; }
-  .tabla { min-width: 760px; }
+  .pagina-personal { padding: 20px 16px 32px; }
+  .tabla-simple:not(.tabla-maestros-contenedor) { overflow-x: auto; }
+  .tabla-simple:not(.tabla-maestros-contenedor) .tabla { min-width: 760px; }
+  .tabla-simple.vidrio .tabla-maestros { display: block; min-width: 0; }
+  .tabla-simple.vidrio .tabla-maestros thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .tabla-simple.vidrio .tabla-maestros tbody,
+  .tabla-simple.vidrio .tabla-maestros tr,
+  .tabla-simple.vidrio .tabla-maestros td { display: block; width: auto; }
+  .tabla-simple.vidrio .tabla-maestros tbody tr {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .tabla-simple.vidrio .tabla-maestros tbody td {
+    display: grid;
+    grid-template-columns: minmax(100px, 38%) minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    height: auto;
+    padding: 7px 0;
+    border-top: 1px solid #f1f5f9;
+    font-size: .78rem;
+  }
+  .tabla-simple.vidrio .tabla-maestros tbody td:first-child { border-top: 0; }
+  .tabla-simple.vidrio .tabla-maestros tbody td::before {
+    color: #64748b;
+    font-size: .72rem;
+    font-weight: 700;
+  }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(1)::before { content: "Clave"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(2)::before { content: "Núm. empleado"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(3)::before { content: "Nombre"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(4)::before { content: "Cédula fiscal"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(5)::before { content: "Puesto que desempeña"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(6)::before { content: "Especialidad"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(7)::before { content: "Departamento"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(8)::before { content: "Nivel"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(9)::before { content: "Acciones"; }
+  .tabla-simple.vidrio .tabla-maestros .acciones-fila { justify-content: flex-end; }
+  .tabla-simple.vidrio .tabla-maestros .btn-icono { width: 30px; height: 30px; }
 }
 
 @media (max-width: 540px) {
-  .pagina-personal { padding: 20px 16px; }
+  .pagina-personal { padding: 20px 16px 32px; }
   .form-personal { grid-template-columns: 1fr; }
 }

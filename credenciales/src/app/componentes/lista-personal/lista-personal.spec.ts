@@ -101,9 +101,33 @@ describe('ListaPersonal en modo maestros', () => {
     expect(fixture.nativeElement.textContent).toContain('DOCENTE DE PRUEBA');
     expect(fixture.nativeElement.textContent).not.toContain('RICO POZOS ROXANA');
     expect(fixture.nativeElement.querySelector('.tabla-simple.vidrio .tabla')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('thead').textContent).toContain('Especialidad');
-    expect(fixture.nativeElement.querySelector('thead').textContent).not.toContain('Tipo');
+    const nodosEncabezado = fixture.nativeElement.querySelectorAll(
+      'thead th'
+    ) as NodeListOf<HTMLTableCellElement>;
+    const encabezados = Array.from(nodosEncabezado)
+      .map(encabezado => encabezado.textContent?.trim());
+    expect(encabezados).toEqual([
+      'Clave',
+      'Núm. empleado',
+      'Nombre',
+      'Cédula fiscal',
+      'Puesto que desempeña',
+      'Especialidad',
+      'Departamento',
+      'Nivel',
+      'Otras acciones'
+    ]);
+    expect(encabezados).not.toContain('Sede');
+    expect(fixture.nativeElement.textContent).toContain('041345');
+    expect(fixture.nativeElement.textContent).toContain('Matemáticas');
     expect(fixture.nativeElement.querySelectorAll('.grupo-pills').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('button[title="Editar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.btn-estatus.baja')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('tbody .acciones-fila .btn-icono').length).toBe(2);
+    const botonHorario = fixture.nativeElement.querySelector(
+      'button[title="Horario contratado no disponible"]'
+    ) as HTMLButtonElement;
+    expect(botonHorario.disabled).toBe(true);
     componente.abrirCrear();
     fixture.detectChanges();
     expect(componente.personalForm.tipo_personal).toBe('Maestro');
