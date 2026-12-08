@@ -10,6 +10,16 @@ export interface FormatoCredencial {
   orientacion?: 'VERTICAL' | 'HORIZONTAL';
 }
 
+export interface TablaVigenciasDocente {
+  bach1: string;
+  bach2: string;
+  lic1: string;
+  lic2: string;
+  lic3: string;
+  pos1: string;
+  pos2: string;
+}
+
 @Component({
   selector: 'app-credencial-personal',
   standalone: true,
@@ -28,15 +38,13 @@ export class CredencialPersonal implements OnInit {
   error = signal('');
   advertenciaBajaVisible = signal(false);
 
-  vigencia = signal('—');
   anioBase = signal<number>(2026);
+  vigencias = signal<TablaVigenciasDocente>(this.construirVigenciasPorAnio(2026));
 
   readonly firmaAutoridad = '/img/uwuowo.jpeg';
-  private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v3';
+  private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v4';
+  private readonly VIGENCIAS_STORAGE_KEY = 'ives_vigencias_docente_v1';
 
-  /**
-   * Datos ficticios de respaldo por si la API devuelve vacío, error o registros con texto "prueba"
-   */
   private readonly PERSONAL_FICTICIO = {
     id_personal: 1,
     clave: 'PF0324',
@@ -69,10 +77,28 @@ export class CredencialPersonal implements OnInit {
       num_empleado: esPrueba(p.num_empleado) ? this.PERSONAL_FICTICIO.num_empleado : p.num_empleado,
       cedula_fiscal: esPrueba(p.cedula_fiscal) ? this.PERSONAL_FICTICIO.cedula_fiscal : p.cedula_fiscal,
       sede: esPrueba(p.sede) ? this.PERSONAL_FICTICIO.sede : p.sede,
+      tipo_personal: esPrueba(p.tipo_personal) ? this.PERSONAL_FICTICIO.tipo_personal : p.tipo_personal,
       telefono_emergencia: esPrueba(p.telefono_emergencia)
         ? this.PERSONAL_FICTICIO.telefono_emergencia
         : p.telefono_emergencia
     };
+  });
+
+  /**
+   * Habilita la edición de vigencias únicamente en credenciales de maestro / docente
+   */
+  esMaestro = computed(() => {
+    const p = this.datosCredencial();
+    const tipo = (p.tipo_personal ?? '').toUpperCase();
+    const puesto = (p.puesto ?? '').toUpperCase();
+    return (
+      tipo.includes('DOCENTE') ||
+      tipo.includes('MAESTRO') ||
+      tipo.includes('PROFESOR') ||
+      puesto.includes('DOCENTE') ||
+      puesto.includes('MAESTRO') ||
+      puesto.includes('PROFESOR')
+    );
   });
 
   orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('VERTICAL');
@@ -131,7 +157,7 @@ export class CredencialPersonal implements OnInit {
 
   qrDataUrl = computed(() => {
     const valor = encodeURIComponent(this.codigoCompuesto());
-    return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&ecc=L&margin=0&color=000000&bgcolor=ffffff&data=${valor}`;
+    return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&ecc=M&margin=0&color=000000&bgcolor=ffffff&data=${valor}`;
   });
 
   codigoBarras = computed(() => this.generarCodigoBarras(this.codigoCompuesto()));
@@ -152,16 +178,7 @@ export class CredencialPersonal implements OnInit {
 
   ngOnInit(): void {
     this.cargarFormatosGuardados();
-
-    const navigationState: unknown = typeof history === 'undefined' ? null : history.state;
-    if (navigationState && typeof navigationState === 'object') {
-      if ('vigencia' in navigationState && typeof navigationState.vigencia === 'string') {
-        const valor = navigationState.vigencia.trim();
-        if (valor) {
-          this.actualizarVigencia(valor);
-        }
-      }
-    }
+    this.cargarVigenciasGuardadas();
 
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id < 1) {
@@ -176,11 +193,66 @@ export class CredencialPersonal implements OnInit {
         this.cargando.set(false);
       },
       error: () => {
-        // Si falla la consulta, se muestra la vista previa con datos ficticios
         this.cargando.set(false);
       }
     });
   }
+
+  /* ==================== VIGENCIAS DOCENTES ==================== */
+
+  private construirVigenciasPorAnio(anio: number): TablaVigenciasDocente {
+    const sig = anio + 1;
+    return {
+      bach1: `AGO ${anio} - ENE ${sig}`,
+      bach2: `FEB ${sig} - JUL ${sig}`,
+      lic1: `SEP ${anio} - DIC ${anio}`,
+      lic2: `ENE ${sig} - ABR ${sig}`,
+      lic3: `MAY ${sig} - AGO ${sig}`,
+      pos1: `SEP ${anio} - FEB ${sig}`,
+      pos2: `MAR ${sig} - AGO ${sig}`
+    };
+  }
+
+  generarVigenciasPorAnio(anioTexto: string): void {
+    const anio = Number(anioTexto);
+    if (!Number.isInteger(anio) || anio < 2000 || anio > 2100) return;
+    this.anioBase.set(anio);
+    const nuevas = this.construirVigenciasPorAnio(anio);
+    this.vigencias.set(nuevas);
+    this.persistirVigencias(nuevas);
+  }
+
+  actualizarCeldaVigencia(campo: keyof TablaVigenciasDocente, valor: string): void {
+    const limpio = valor.toUpperCase();
+    this.vigencias.update(actual => {
+      const actualizado = { ...actual, [campo]: limpio };
+      this.persistirVigencias(actualizado);
+      return actualizado;
+    });
+  }
+
+  private cargarVigenciasGuardadas(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(this.VIGENCIAS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<TablaVigenciasDocente>;
+      this.vigencias.update(base => ({ ...base, ...parsed }));
+    } catch {
+      // Ignorar errores de lectura
+    }
+  }
+
+  private persistirVigencias(tabla: TablaVigenciasDocente): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(this.VIGENCIAS_STORAGE_KEY, JSON.stringify(tabla));
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }
+
+  /* ==================== ORIENTACIÓN Y FORMATOS ==================== */
 
   cambiarOrientacion(nuevaOrientacion: 'VERTICAL' | 'HORIZONTAL'): void {
     if (this.orientacion() === nuevaOrientacion) return;
@@ -209,20 +281,6 @@ export class CredencialPersonal implements OnInit {
       this.resetFormularioFormato();
     }
     this.panelActivo.set(panel);
-  }
-
-  actualizarVigencia(valor: string): void {
-    const limpio = valor.trim().toUpperCase();
-    if (!limpio) return;
-
-    const matchAnio = limpio.match(/^(20\d{2})$/);
-    if (matchAnio) {
-      this.anioBase.set(Number(matchAnio[1]));
-      this.vigencia.set('—');
-    } else {
-      this.vigencia.set(limpio);
-    }
-    this.panelActivo.set('NINGUNO');
   }
 
   alternarCodigo(tipo: 'BARRAS' | 'QR'): void {
@@ -424,8 +482,8 @@ export class CredencialPersonal implements OnInit {
     if (!modulos) return '';
 
     const anchoModulo = 4;
-    const margen = 6;
-    const alto = 120;
+    const margen = 4;
+    const alto = 130;
     const totalModulos = Array.from(modulos).reduce((acc, d) => acc + Number(d), 0);
 
     const canvas = document.createElement('canvas');
@@ -451,7 +509,7 @@ export class CredencialPersonal implements OnInit {
     return canvas.toDataURL('image/png');
   }
 
-  /* ==================== PLANTILLAS EXACTAS A LOS DISEÑOS ==================== */
+  /* ==================== PLANTILLAS SVG ==================== */
 
   private crearPlantillaOficialVertical(): string {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 516">
@@ -463,16 +521,13 @@ export class CredencialPersonal implements OnInit {
         </linearGradient>
       </defs>
 
-      <!-- Fondo blanco con franjas diagonales sutiles -->
       <rect width="324" height="516" fill="#ffffff"/>
       <polygon points="0,335 324,500 324,516 0,516" fill="#f1f5f9"/>
       <polygon points="0,265 324,430 324,475 0,310" fill="#f8fafc"/>
       <polygon points="60,220 324,355 324,400 20,245" fill="#f1f5f9" opacity="0.75"/>
 
-      <!-- Cabecera azul marino -->
       <path d="M0,0 H324 V224 Q324,242 306,242 H18 Q0,242 0,224 Z" fill="url(#bgAzul)"/>
 
-      <!-- Silueta arquitectónica sutil -->
       <g opacity="0.15" fill="#93c5fd">
         <polygon points="0,115 260,60 260,215 0,228"/>
         <rect x="24" y="125" width="36" height="72" rx="3" fill="#021d3d"/>
@@ -480,7 +535,6 @@ export class CredencialPersonal implements OnInit {
         <rect x="188" y="98" width="46" height="72" rx="3" fill="#021d3d"/>
       </g>
 
-      <!-- Logo IVES blanco posicionado arriba para dejar libre el texto Linces -->
       <g transform="translate(112, 16) scale(0.46)">
         <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
         <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
@@ -496,7 +550,6 @@ export class CredencialPersonal implements OnInit {
         <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
       </g>
 
-      <!-- Texto #SOMOS Linces completamente visible arriba del recuadro de foto -->
       <text x="162" y="92" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="24" fill="#f59e0b" letter-spacing="1">
         <tspan fill="#ffffff" font-size="18">#</tspan>SOMOS
       </text>

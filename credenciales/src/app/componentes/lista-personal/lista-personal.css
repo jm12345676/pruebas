@@ -178,27 +178,18 @@
   color: #333;
 }
 
-.col-clave { width: 14%; }
-.col-nombre { width: 24%; }
-.col-tipo, .col-especialidad { width: 16%; }
-.col-puesto { width: 20%; }
-.col-estatus { width: 12%; }
-.col-acciones { width: 235px; }
+.col-clave { width: 15%; }
+.col-nombre { width: 35%; }
+.col-puesto { width: 30%; }
+.col-acciones { width: 20%; }
 
 .tabla-maestros { width: 100%; min-width: 0; }
-.maestro-clave { width: 8%; }
-.maestro-numero { width: 10%; }
-.maestro-nombre { width: 14%; }
-.maestro-acciones { width: 9%; }
-.maestro-cedula { width: 13%; }
-.maestro-puesto { width: 14%; }
-.maestro-especialidad { width: 12%; }
-.maestro-departamento { width: 12%; }
-.maestro-nivel { width: 8%; }
+.maestro-clave { width: 20%; }
+.maestro-numero { width: 20%; }
+.maestro-nombre { width: 40%; }
+.maestro-acciones { width: 20%; }
 .tabla-maestros .acciones-fila { gap: 4px; }
 .tabla-maestros .btn-icono { width: 28px; height: 28px; }
-.tabla-maestros .btn-icono:disabled { opacity: .45; cursor: not-allowed; }
-.tabla-maestros .btn-horario { color: #64748b; }
 
 .tabla td {
   height: 38px;
@@ -253,8 +244,6 @@
 .tabla-simple.vidrio .tabla-maestros th { font-size: .72rem; }
 .tabla-simple.vidrio .tabla-maestros .acciones-fila { gap: 4px; }
 .tabla-simple.vidrio .tabla-maestros .btn-icono { width: 28px; height: 28px; }
-.tabla-simple.vidrio .tabla-maestros .btn-icono:disabled { opacity: .45; cursor: not-allowed; }
-.tabla-simple.vidrio .tabla-maestros .btn-horario { color: #64748b; }
 
 .badge-tipo {
   display: inline-flex;
@@ -479,12 +468,7 @@
   .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(1)::before { content: "Clave"; }
   .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(2)::before { content: "Núm. empleado"; }
   .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(3)::before { content: "Nombre"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(4)::before { content: "Cédula fiscal"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(5)::before { content: "Puesto que desempeña"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(6)::before { content: "Especialidad"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(7)::before { content: "Departamento"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(8)::before { content: "Nivel"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(9)::before { content: "Acciones"; }
+  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(4)::before { content: "Imprimir"; }
   .tabla-simple.vidrio .tabla-maestros .acciones-fila { justify-content: flex-end; }
   .tabla-simple.vidrio .tabla-maestros .btn-icono { width: 30px; height: 30px; }
 }
