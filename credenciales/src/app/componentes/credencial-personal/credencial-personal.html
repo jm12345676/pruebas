@@ -1,5 +1,5 @@
 <div class="contenedor-principal">
-  <a routerLink="/personal" class="btn-regresar no-print">&#8592; Regresar</a>
+  <a [routerLink]="personal() && esMaestro() ? '/maestros' : '/personal'" class="btn-regresar no-print">&#8592; Regresar</a>
 
   @if (error()) {
     <p class="alerta-estado error no-print" role="alert">{{ error() }}</p>

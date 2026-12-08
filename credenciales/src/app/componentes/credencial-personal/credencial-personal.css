@@ -3,12 +3,14 @@
   grid-template-columns: minmax(0, 1fr) 315px;
   gap: 20px;
   align-items: start;
+  min-height: 100vh;
   max-width: 1360px;
   margin: 0 auto;
   padding: 20px;
   box-sizing: border-box;
   font-family: 'Montserrat', system-ui, sans-serif;
   color: #0f172a;
+  background: #e2e8f0 url("/img/13.png") center / cover fixed no-repeat;
 }
 
 .btn-regresar {

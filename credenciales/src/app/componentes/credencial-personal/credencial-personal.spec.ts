@@ -47,6 +47,14 @@ describe('CredencialPersonal', () => {
     expect(fixture.nativeElement.textContent).toContain('RICO POZOS ROXANA');
     expect(fixture.nativeElement.textContent).toContain('VIGENCIA');
     expect(fixture.nativeElement.textContent).toContain('PF0324');
+    expect(fixture.nativeElement.querySelector('.btn-regresar').getAttribute('href')).toBe('/maestros');
+  });
+
+  it('returns a non-teacher credential to the personal page', () => {
+    componente.personal.set({ ...personal, tipo_personal: 'Administrativo', puesto: 'Auxiliar Administrativo' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.btn-regresar').getAttribute('href')).toBe('/personal');
   });
 
   it('renders an empty photo frame without an img tag inside', () => {
