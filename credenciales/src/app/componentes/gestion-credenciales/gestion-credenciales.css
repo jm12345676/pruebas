@@ -108,34 +108,37 @@
 
 .btn-oscuro:hover { background: #1e293b; }
 
-/* ---------- Tabla  ---------- */
+/* ---------- Tabla compartida ---------- */
 .tabla-simple {
   width: 100%;
   overflow: hidden;
-  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
 }
 
 .tabla {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
-  font-size: 1.25rem;
-  color: #333;
-  border-radius: 14px;
+  color: #334155;
+  font-family: inherit;
+  font-size: .9rem;
 }
 
-.tabla thead tr {
-  background: #f1f5f9;
-  border-bottom: 2px solid #dee2e6;
-  border-top-left-radius: 14px;
-  border-top-right-radius: 14px;
-}
+.tabla thead tr { background: #f1f5f9; }
 
 .tabla th {
-  padding: 10px 12px;
+  padding: 14px 16px;
   text-align: left;
-  font-size: 0.85rem;
-  color: #333;
+  border-bottom: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
 }
 
 .col-matricula { width: 14%; }
@@ -145,17 +148,15 @@
 .col-acciones  { width: 26%; }
 
 .tabla td {
-  height: 38px;
-  padding: 6px 12px;
-  font-size: 0.85rem;
-  color: #333;
+  padding: 14px 16px;
+  color: #334155;
+  font-size: .88rem;
   vertical-align: middle;
-  border-top: 1px solid #dee2e6;
+  border-top: 1px solid #f1f5f9;
 }
 
+.tabla tbody tr:first-child td { border-top: 0; }
 .tabla tbody tr:hover { background: #f8fafc; }
-.tabla tbody td { background: #f8fafc; }
-
 .vacio { text-align: center; color: #94a3b8; }
 
 /* ---------- Badges ---------- */
@@ -239,68 +240,14 @@ a.btn-oscuro {
 /* ================= EFECTO VIDRIO ================= */
 
 .tabla-simple.vidrio {
-  --vidrio-rgb: transparent;
-
-  background: rgba(var(--vidrio-rgb), 0.10);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  border-radius: 24px;
-  overflow: hidden;   /* recorta el encabezado a las esquinas redondeadas */
-  box-shadow:
-    0 8px 32px rgba(var(--vidrio-rgb), 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);   /* brillo del borde superior */
-  padding: 14px px 14px;
+  background: #fff;
+  border-color: #e2e8f0;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+  padding: 0;
 }
 
-/* Encabezado tabla */
-.tabla-simple.vidrio .tabla thead tr {
-  background: #f1f5f9;
-  border-bottom: 2px solid #cbd5e1;
-}
-
-.tabla-simple.vidrio .tabla th { 
-  background: #f1f5f9;         
-  color: #394352;
-  padding: 12px 16px;
-  border-bottom: 2px solid #cbd5e1;
-  font-size: 1.45rem;
-  font-weight: 400;
-}
-
-
-.tabla-simple.vidrio .tabla td {
-  color: #334155;
-  border-top: 1px solid #cbd5e1;
-}
-
-.tabla-simple.vidrio .tabla tbody tr:hover {
-  background: rgba(239, 239, 240, 0.45);
-}
-
-.tabla-simple.vidrio .tabla {
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.tabla-simple.vidrio .tabla th:first-child { border-radius: 999px 0 0 999px; }
-.tabla-simple.vidrio .tabla th:last-child  { border-radius: 0 999px 999px 0; }
-
-.tabla-simple.vidrio .tabla tbody tr:last-child td {
-  border-bottom: 1px solid #cbd5e1;
-}
-
-.tabla-simple.vidrio .tabla tbody tr:first-child td:first-child {
-  border-top-left-radius: 14px;
-}
-
-.tabla-simple.vidrio .tabla tbody tr:first-child td:last-child {
-  border-top-right-radius: 14px;
-}
-
-.tabla-simple.vidrio .tabla tbody tr:first-child td {
-  border-top: none;
-}
 /* ---------- Filtro por estatus ---------- */
 .filtros-status {
   display: flex;
@@ -494,9 +441,7 @@ a.btn-oscuro {
     margin-left: auto;
   }
 
-  .tabla-simple {
-    overflow-x: auto;
-  }
+  .tabla-simple.vidrio { overflow-x: auto; overflow-y: hidden; }
 
   .tabla {
     min-width: 760px;

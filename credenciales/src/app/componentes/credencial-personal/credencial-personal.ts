@@ -2,6 +2,7 @@ import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } fr
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Personal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
+import { BitacoraService } from '../../services/bitacora.service';
 
 export interface FormatoCredencial {
   id: string;
@@ -439,6 +440,14 @@ export class CredencialPersonal implements OnInit {
     }
     if (typeof window !== 'undefined') {
       window.print();
+      try {
+        BitacoraService.registrarImpresionPersonal({
+          id_personal: p.id_personal,
+          nombre_personal: p.nombre
+        });
+      } catch {
+        this.error.set('La credencial se imprimió, pero no se pudo registrar en la bitácora.');
+      }
     }
   }
 

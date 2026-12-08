@@ -1,13 +1,12 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CreatePersonal, Personal, TipoPersonal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
 import { MenuModulos } from '../menu-modulos/menu-modulos';
 
 type FiltroTipo = 'Todos' | TipoPersonal;
-type FiltroEstatus = 'Todos' | 'Altas' | 'Bajas';
 
 const TIPOS_PERSONAL: readonly TipoPersonal[] = [
   'Maestro',
@@ -41,7 +40,7 @@ const PUESTOS_CATALOGO: readonly string[] = [
 @Component({
   selector: 'app-lista-personal',
   standalone: true,
-  imports: [FormsModule, MenuModulos],
+  imports: [FormsModule, RouterLink, MenuModulos],
   templateUrl: './lista-personal.html',
   styleUrl: './lista-personal.css'
 })
@@ -65,9 +64,7 @@ export class ListaPersonal implements OnInit {
   cambiandoEstatusId = signal<number | null>(null);
 
   filtroTexto = '';
-  filtroEstatus: FiltroEstatus = 'Todos';
   filtroTipo: FiltroTipo = 'Todos';
-  filtroPuesto = '';
 
   modalAbierto = false;
   creandoPuesto = false;
@@ -79,7 +76,6 @@ export class ListaPersonal implements OnInit {
   private readonly vistaPrevia = new Map<number, string>();
   personalForm = this.formularioVacio();
 
-  readonly estatusFiltro: readonly FiltroEstatus[] = ['Todos', 'Altas', 'Bajas'];
   readonly tiposPersonal = computed<readonly TipoPersonal[]>(() =>
     this.esModoMaestros() ? ['Maestro'] : TIPOS_PERSONAL_NO_MAESTROS
   );
@@ -103,24 +99,13 @@ export class ListaPersonal implements OnInit {
         personal.tipo_personal.toLocaleLowerCase().includes(texto) ||
         personal.puesto.toLocaleLowerCase().includes(texto);
 
-      const coincideEstatus =
-        this.filtroEstatus === 'Todos' ||
-        (this.filtroEstatus === 'Altas' && personal.activo) ||
-        (this.filtroEstatus === 'Bajas' && !personal.activo);
-
       const coincideTipo = this.esModoMaestros() ||
         this.filtroTipo === 'Todos' ||
         personal.tipo_personal === this.filtroTipo;
-      const coincidePuesto = !this.filtroPuesto || personal.puesto === this.filtroPuesto;
 
-      return coincideTexto && coincideEstatus && coincideTipo && coincidePuesto;
+      return coincideTexto && coincideTipo;
     });
   }
-
-  readonly puestoDisponible = computed(() =>
-    [...new Set(this.personalDelModo().map(personal => personal.puesto.trim()).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, 'es'))
-  );
 
   readonly puestosOpciones = computed(() =>
     [...new Set([

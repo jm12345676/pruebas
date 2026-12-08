@@ -19,7 +19,7 @@
   margin-bottom: 26px;
 }
 
-.barra-superior > app-menu-modulos { margin-left: auto; }
+.barra-superior > .btn-bitacora { margin-left: auto; }
 
 .titulo-bloque { flex: 0 0 auto; }
 .titulo-bloque h1 {
@@ -85,97 +85,46 @@
 .btn-oscuro:focus-visible { outline: 2px solid #2f6fd0; outline-offset: 2px; }
 .btn-animado { transition: background .18s, transform .15s, box-shadow .15s; }
 
-/* Barra de pastillas y filtro de puesto */
-.barra-filtros {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.grupo-pills {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pill {
-  height: 34px;
-  padding: 0 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  background: #fff;
-  color: #334155;
-  font: inherit;
+.contador {
+  margin: 16px 4px 10px;
+  color: #64748b;
   font-size: .85rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: background .16s, color .16s, border-color .16s;
-}
-.pill:hover:not(.activa) { background: #f1f5f9; border-color: #94a3b8; }
-.pill.activa {
-  border-color: #141e30;
-  background: #141e30;
-  color: #fff;
 }
 
-.separador-filtros {
-  width: 1px;
-  height: 22px;
-  margin: 0 4px;
-  background: #cbd5e1;
-}
-
-.filtro-puesto-inline { margin-left: auto; }
-.filtro-puesto-inline select {
-  height: 36px;
-  min-width: 210px;
-  max-width: 270px;
-  padding: 0 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  outline: 0;
-  background: #fff;
-  color: #334155;
-  font: inherit;
-  font-size: .85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.filtro-puesto-inline select:focus { border-color: #141e30; }
-
-/* Tabla compartida con Gestión de credenciales */
+/* Tabla compartida con Gestión de alumnos */
 .tabla-simple {
   width: 100%;
   overflow: hidden;
-  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
 }
 
 .tabla-maestros-contenedor { overflow: hidden; }
 
 .tabla {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
-  font-size: 1.25rem;
-  color: #333;
-  border-radius: 14px;
+  color: #334155;
+  font-family: inherit;
+  font-size: .9rem;
 }
 
-.tabla thead tr {
-  background: #f1f5f9;
-  border-bottom: 2px solid #dee2e6;
-  border-top-left-radius: 14px;
-  border-top-right-radius: 14px;
-}
+.tabla thead tr { background: #f1f5f9; }
 
 .tabla th {
-  padding: 10px 12px;
+  padding: 14px 16px;
   text-align: left;
-  font-size: .85rem;
-  color: #333;
+  border-bottom: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
 }
 
 .col-clave { width: 15%; }
@@ -183,7 +132,11 @@
 .col-puesto { width: 30%; }
 .col-acciones { width: 20%; }
 
-.tabla-maestros { width: 100%; min-width: 0; }
+.tabla-maestros {
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
 .maestro-clave { width: 20%; }
 .maestro-numero { width: 20%; }
 .maestro-nombre { width: 40%; }
@@ -192,56 +145,32 @@
 .tabla-maestros .btn-icono { width: 28px; height: 28px; }
 
 .tabla td {
-  height: 38px;
-  padding: 6px 12px;
-  font-size: .85rem;
-  color: #333;
+  padding: 14px 16px;
+  color: #334155;
+  font-size: .88rem;
   vertical-align: middle;
-  border-top: 1px solid #dee2e6;
+  border-top: 1px solid #f1f5f9;
 }
 
+.tabla tbody tr:first-child td { border-top: 0; }
 .tabla tbody tr:hover { background: #f8fafc; }
-.tabla tbody td { background: #f8fafc; }
 .vacio { text-align: center; color: #94a3b8; }
 
 .tabla-simple.vidrio {
-  --vidrio-rgb: transparent;
-  background: rgba(var(--vidrio-rgb), .1);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, .65);
-  border-radius: 24px;
-  box-shadow: 0 8px 32px rgba(var(--vidrio-rgb), .18), inset 0 1px 0 rgba(255, 255, 255, .8);
-  padding: 14px;
+  background: #fff;
+  border-color: #e2e8f0;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+  padding: 0;
 }
 
-.tabla-simple.vidrio .tabla thead tr { background: #f1f5f9; border-bottom: 2px solid #cbd5e1; }
-.tabla-simple.vidrio .tabla th {
-  background: #f1f5f9;
-  color: #394352;
-  padding: 12px 16px;
-  border-bottom: 2px solid #cbd5e1;
-  font-size: .95rem;
-  font-weight: 600;
-}
-.tabla-simple.vidrio .tabla td { color: #334155; border-top: 1px solid #cbd5e1; }
-.tabla-simple.vidrio .tabla tbody tr:hover { background: rgba(239, 239, 240, .45); }
-.tabla-simple.vidrio .tabla { border-collapse: separate; border-spacing: 0; }
-.tabla-simple.vidrio .tabla th:first-child { border-radius: 999px 0 0 999px; }
-.tabla-simple.vidrio .tabla th:last-child { border-radius: 0 999px 999px 0; }
-.tabla-simple.vidrio .tabla tbody tr:last-child td { border-bottom: 1px solid #cbd5e1; }
-.tabla-simple.vidrio .tabla tbody tr:last-child td:first-child { border-bottom-left-radius: 14px; }
-.tabla-simple.vidrio .tabla tbody tr:last-child td:last-child { border-bottom-right-radius: 14px; }
-.tabla-simple.vidrio .tabla tbody tr:first-child td:first-child { border-top-left-radius: 14px; }
-.tabla-simple.vidrio .tabla tbody tr:first-child td:last-child { border-top-right-radius: 14px; }
-.tabla-simple.vidrio .tabla tbody tr:first-child td { border-top: none; }
 .tabla-simple.vidrio .tabla-maestros th,
 .tabla-simple.vidrio .tabla-maestros td {
-  padding: 7px 6px;
-  font-size: .76rem;
+  padding: 14px 16px;
+  font-family: inherit;
   overflow-wrap: anywhere;
 }
-.tabla-simple.vidrio .tabla-maestros th { font-size: .72rem; }
 .tabla-simple.vidrio .tabla-maestros .acciones-fila { gap: 4px; }
 .tabla-simple.vidrio .tabla-maestros .btn-icono { width: 28px; height: 28px; }
 
@@ -422,55 +351,11 @@
 .btn-secundario { border: 1px solid #cbd5e1; background: #fff; color: #475569; }
 .btn-secundario:hover:not(:disabled) { background: #f1f5f9; }
 
-@media (max-width: 900px) {
-  .filtro-puesto-inline { margin-left: 0; }
-}
-
 @media (max-width: 760px) {
   .pagina-personal { padding: 20px 16px 32px; }
-  .tabla-simple:not(.tabla-maestros-contenedor) { overflow-x: auto; }
-  .tabla-simple:not(.tabla-maestros-contenedor) .tabla { min-width: 760px; }
-  .tabla-simple.vidrio .tabla-maestros { display: block; min-width: 0; }
-  .tabla-simple.vidrio .tabla-maestros thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-  .tabla-simple.vidrio .tabla-maestros tbody,
-  .tabla-simple.vidrio .tabla-maestros tr,
-  .tabla-simple.vidrio .tabla-maestros td { display: block; width: auto; }
-  .tabla-simple.vidrio .tabla-maestros tbody tr {
-    margin-bottom: 12px;
-    padding: 8px 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    background: #fff;
-  }
-  .tabla-simple.vidrio .tabla-maestros tbody td {
-    display: grid;
-    grid-template-columns: minmax(100px, 38%) minmax(0, 1fr);
-    gap: 8px;
-    align-items: start;
-    height: auto;
-    padding: 7px 0;
-    border-top: 1px solid #f1f5f9;
-    font-size: .78rem;
-  }
-  .tabla-simple.vidrio .tabla-maestros tbody td:first-child { border-top: 0; }
-  .tabla-simple.vidrio .tabla-maestros tbody td::before {
-    color: #64748b;
-    font-size: .72rem;
-    font-weight: 700;
-  }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(1)::before { content: "Clave"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(2)::before { content: "Núm. empleado"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(3)::before { content: "Nombre"; }
-  .tabla-simple.vidrio .tabla-maestros tbody td:nth-child(4)::before { content: "Imprimir"; }
-  .tabla-simple.vidrio .tabla-maestros .acciones-fila { justify-content: flex-end; }
-  .tabla-simple.vidrio .tabla-maestros .btn-icono { width: 30px; height: 30px; }
+  .tabla-simple.vidrio { overflow-x: auto; overflow-y: hidden; }
+  .tabla-simple .tabla { min-width: 760px; }
+  .tabla-simple .tabla-maestros { min-width: 640px; }
 }
 
 @media (max-width: 540px) {

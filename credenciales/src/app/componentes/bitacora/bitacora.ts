@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { timeout } from 'rxjs/operators';
-import { Bitacora } from '../../models/bitacora';
+import { Bitacora, BitacoraPersonal } from '../../models/bitacora';
 import { BitacoraService } from '../../services/bitacora.service';
 
 @Component({
@@ -25,13 +25,40 @@ export class BitacoraComponent implements OnInit {
   }
 
   private cargarRegistros(): void {
+    let registrosPersonal: BitacoraPersonal[] = [];
+    let errorPersonal = '';
+    try {
+      registrosPersonal = this.bitacoraService.obtenerRegistrosPersonal();
+    } catch {
+      errorPersonal = 'No se pudieron leer los registros de personal guardados en este navegador.';
+    }
+
     this.bitacoraService.getAll().subscribe({
-      next: registros => this.registros.set(registros),
-      error: () => this.error.set('No se pudo cargar la bitácora.')
+      next: registros => {
+        this.registros.set([...registros, ...registrosPersonal]);
+        if (errorPersonal) this.error.set(errorPersonal);
+      },
+      error: () => {
+        this.registros.set(registrosPersonal);
+        this.error.set(errorPersonal
+          ? `${errorPersonal} No se pudo cargar la bitácora de alumnos.`
+          : 'No se pudo cargar la bitácora.');
+      }
     });
   }
 
   borrarRegistro(id: number): void {
+    if (id < 0) {
+      this.error.set('');
+      try {
+        this.bitacoraService.eliminarRegistroPersonal(id);
+        this.registros.update(items => items.filter(item => item.id_consulta !== id));
+      } catch {
+        this.error.set('No se pudo eliminar el registro local de personal.');
+      }
+      return;
+    }
+
     this.error.set('');
     this.bitacoraService.delete(id).subscribe({
       next: () => this.registros.update(items => items.filter(item => item.id_consulta !== id)),
@@ -54,7 +81,25 @@ export class BitacoraComponent implements OnInit {
 
     this.error.set('');
     this.confirmando.set(true);
-    forkJoin(registros.map(registro => this.bitacoraService.delete(registro.id_consulta)))
+    const registrosServidor = registros.filter(registro => registro.id_consulta >= 0);
+    if (registros.some(registro => registro.id_consulta < 0)) {
+      try {
+        this.bitacoraService.eliminarRegistrosPersonal();
+      } catch {
+        this.confirmando.set(false);
+        this.error.set('No se pudieron eliminar los registros locales de personal.');
+        return;
+      }
+    }
+
+    if (registrosServidor.length === 0) {
+      this.registros.set([]);
+      this.confirmando.set(false);
+      this.mostrarConfirmacion.set(false);
+      return;
+    }
+
+    forkJoin(registrosServidor.map(registro => this.bitacoraService.delete(registro.id_consulta)))
       .pipe(timeout(20000))
       .subscribe({
       next: () => {

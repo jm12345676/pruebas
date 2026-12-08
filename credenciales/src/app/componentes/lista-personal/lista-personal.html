@@ -9,40 +9,28 @@
       <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
         <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
       </svg>
-      <input type="search" [(ngModel)]="filtroTexto" placeholder="Buscar por nombre, clave o núm. empleado" aria-label="Buscar personal">
+      <input type="search" [(ngModel)]="filtroTexto" placeholder="Buscar por nombre, clave, núm. empleado o puesto" aria-label="Buscar personal por nombre, clave, número de empleado o puesto">
     </label>
+
+    <a class="btn-oscuro btn-animado btn-bitacora" routerLink="/bitacora">
+      <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2"/>
+        <line x1="9" y1="9" x2="15" y2="9"/>
+        <polyline points="9,15 11,17 15,13"/>
+      </svg>
+      Ver bitácora
+    </a>
 
     <app-menu-modulos />
   </header>
 
-  <section class="barra-filtros" aria-label="Filtros de personal">
-    <div class="grupo-pills" role="group" aria-label="Filtrar por estatus">
-      @for (est of estatusFiltro; track est) {
-        <button type="button" class="pill" [class.activa]="filtroEstatus === est"
-                [attr.aria-pressed]="filtroEstatus === est"
-                (click)="filtroEstatus = est">{{ est }}</button>
-      }
-    </div>
-
-    @if (!esModoMaestros()) {
-      <span class="separador-filtros" aria-hidden="true"></span>
-
-    }
-
-
-    <div class="filtro-puesto-inline">
-      <select [(ngModel)]="filtroPuesto" aria-label="Filtrar por puesto">
-        <option value="">Todos los puestos</option>
-        @for (puesto of puestoDisponible(); track puesto) {
-          <option [value]="puesto">{{ puesto }}</option>
-        }
-      </select>
-    </div>
-  </section>
-
   @if (error()) {
     <p class="mensaje error" role="alert">{{ error() }}</p>
   }
+
+  <p class="contador" role="status" aria-live="polite">
+    {{ filaFiltrada.length }} {{ filaFiltrada.length === 1 ? 'resultado' : 'resultados' }}
+  </p>
 
   <section
     class="tabla-simple vidrio"

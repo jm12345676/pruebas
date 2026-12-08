@@ -33,7 +33,7 @@
       <thead>
         <tr>
           <th class="th-fecha">Fecha</th>
-          <th class="th-nombre">Alumno</th>
+          <th class="th-nombre">Persona</th>
           <th class="th-acciones col-centro">Acciones</th>
         </tr>
       </thead>
@@ -42,7 +42,7 @@
         @for (item of registros(); track item.id_consulta) {
           <tr>
             <td>{{ item.fecha }}</td>
-            <td>{{ item.nombre_alumno || item.id_alumno }}</td>
+            <td>{{ item.nombre_personal ?? item.nombre_alumno ?? item.id_personal ?? item.id_alumno }}</td>
             <td class="col-centro">
               <button class="btn-borrar-item btn-animado" title="Borrar registro"
                       (click)="borrarRegistro(item.id_consulta)">

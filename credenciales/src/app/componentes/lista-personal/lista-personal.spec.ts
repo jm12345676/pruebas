@@ -63,6 +63,8 @@ describe('ListaPersonal', () => {
       fixture.nativeElement.querySelectorAll('thead th') as NodeListOf<HTMLTableCellElement>
     ).map(encabezado => encabezado.textContent?.trim());
     expect(encabezados).toEqual(['Clave', 'Nombre', 'Puesto', 'Imprimir']);
+    expect(fixture.nativeElement.querySelector('.grupo-pills')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.filtro-puesto-inline')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('tbody .acciones-fila .btn-icono').length).toBe(2);
     expect(fixture.nativeElement.querySelector('tbody .btn-estatus.baja')).toBeTruthy();
     componente.abrirCrear();
@@ -79,6 +81,15 @@ describe('ListaPersonal', () => {
       'Prefectura',
       'Mantenimiento'
     ]);
+  });
+
+  it('busca por puesto e informa cuántos resultados coinciden', () => {
+    componente.filtroTexto = 'auxiliar administrativo';
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('RICO POZOS ROXANA');
+    expect(fixture.nativeElement.textContent).not.toContain('DOCENTE DE PRUEBA');
+    expect(fixture.nativeElement.querySelector('.contador').textContent.trim()).toBe('1 resultado');
   });
 });
 
@@ -121,7 +132,7 @@ describe('ListaPersonal en modo maestros', () => {
     expect(encabezados).not.toContain('Sede');
     expect(fixture.nativeElement.textContent).toContain('041345');
     expect(fixture.nativeElement.textContent).not.toContain('Matemáticas');
-    expect(fixture.nativeElement.querySelectorAll('.grupo-pills').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.grupo-pills')).toBeNull();
     expect(fixture.nativeElement.querySelector('button[title="Editar"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('.btn-estatus.baja')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('tbody .acciones-fila .btn-icono').length).toBe(1);
