@@ -44,36 +44,74 @@
     <p class="mensaje error" role="alert">{{ error() }}</p>
   }
 
-  <section class="tabla-simple vidrio" [attr.aria-label]="esModoMaestros() ? 'Lista de maestros' : 'Lista del personal'">
-    <table class="tabla">
+  <section
+    class="tabla-simple vidrio"
+    [class.tabla-maestros-contenedor]="esModoMaestros()"
+    [attr.aria-label]="esModoMaestros() ? 'Lista de maestros' : 'Lista del personal'">
+    <table class="tabla" [class.tabla-maestros]="esModoMaestros()">
       <thead>
         <tr>
-          <th class="col-clave">Clave</th>
-          <th class="col-nombre">Nombre</th>
           @if (esModoMaestros()) {
-            <th class="col-especialidad">Especialidad</th>
+            <th class="maestro-clave">Clave</th>
+            <th class="maestro-numero">Núm. empleado</th>
+            <th class="maestro-nombre">Nombre</th>
+            <th class="maestro-cedula">Cédula fiscal</th>
+            <th class="maestro-puesto">Puesto que desempeña</th>
+            <th class="maestro-especialidad">Especialidad</th>
+            <th class="maestro-departamento">Departamento</th>
+            <th class="maestro-nivel">Nivel</th>
+            <th class="maestro-acciones">Otras acciones</th>
           } @else {
+            <th class="col-clave">Clave</th>
+            <th class="col-nombre">Nombre</th>
             <th class="col-tipo">Tipo</th>
+            <th class="col-puesto">Puesto</th>
+            <th class="col-estatus">Estatus</th>
+            <th class="col-acciones">Acciones</th>
           }
-          <th class="col-puesto">Puesto</th>
-          <th class="col-estatus">Estatus</th>
-          <th class="col-acciones">Acciones</th>
         </tr>
       </thead>
       <tbody>
         @for (personal of filaFiltrada; track personal.id_personal) {
           <tr>
+            @if (esModoMaestros()) {
+              <td>{{ personal.clave }}</td>
+              <td>{{ personal.num_empleado }}</td>
+              <td>{{ personal.nombre }}</td>
+              <td>{{ personal.cedula_fiscal }}</td>
+              <td>{{ personal.puesto }}</td>
+              <td>{{ personal.especialidad }}</td>
+              <td>{{ personal.departamento }}</td>
+              <td>{{ personal.nivel }}</td>
+              <td>
+                <div class="acciones-fila">
+                  <button type="button" class="btn-icono" title="Ver credencial" [attr.aria-label]="'Ver credencial de ' + personal.nombre" (click)="verCredencial(personal)">
+                    <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-icono btn-horario"
+                    title="Horario contratado no disponible"
+                    [attr.aria-label]="'Horario contratado no disponible para ' + personal.nombre"
+                    disabled>
+                    <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="M12 7v5l3 2"/>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            } @else {
             <td>{{ personal.clave }}</td>
             <td>{{ personal.nombre }}</td>
-            @if (esModoMaestros()) {
-              <td>{{ personal.especialidad }}</td>
-            } @else {
               <td>
                 <span class="badge-tipo" [attr.data-tipo]="personal.tipo_personal.toLowerCase()">
                   {{ personal.tipo_personal }}
                 </span>
               </td>
-            }
             <td>{{ personal.puesto }}</td>
             <td>
               @if (personal.activo) {
@@ -91,33 +129,36 @@
                   </svg>
                 </button>
 
-                <button type="button" class="btn-icono" title="Editar" [attr.aria-label]="'Editar ' + personal.nombre" (click)="abrirEditar(personal)">
-                  <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
-                    <path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>
-                    <path d="M18 3l3 3-9 9-4 1 1-4z"/>
-                  </svg>
-                </button>
+                @if (!esModoMaestros()) {
+                  <button type="button" class="btn-icono" title="Editar" [attr.aria-label]="'Editar ' + personal.nombre" (click)="abrirEditar(personal)">
+                    <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+                      <path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>
+                      <path d="M18 3l3 3-9 9-4 1 1-4z"/>
+                    </svg>
+                  </button>
 
-                @if (personal.activo) {
-                  <button type="button" class="btn-estatus baja"
-                          [disabled]="cambiandoEstatusId() === personal.id_personal"
-                          (click)="cambiarEstatus(personal)">
-                    Dar de baja
-                  </button>
-                } @else {
-                  <button type="button" class="btn-estatus reactivar"
-                          [disabled]="cambiandoEstatusId() === personal.id_personal"
-                          (click)="cambiarEstatus(personal)">
-                    Reactivar
-                  </button>
+                  @if (personal.activo) {
+                    <button type="button" class="btn-estatus baja"
+                            [disabled]="cambiandoEstatusId() === personal.id_personal"
+                            (click)="cambiarEstatus(personal)">
+                      Dar de baja
+                    </button>
+                  } @else {
+                    <button type="button" class="btn-estatus reactivar"
+                            [disabled]="cambiandoEstatusId() === personal.id_personal"
+                            (click)="cambiarEstatus(personal)">
+                      Reactivar
+                    </button>
+                  }
                 }
 
               </div>
             </td>
+            }
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" class="vacio">
+            <td [attr.colspan]="esModoMaestros() ? 9 : 6" class="vacio">
               @if (cargando()) {
                 Cargando {{ esModoMaestros() ? 'maestros' : 'personal' }}...
               } @else if (personalDelModo().length === 0) {
