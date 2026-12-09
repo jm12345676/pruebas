@@ -116,9 +116,6 @@
   user-select: none;
 }
 
-/* SOLO EN FRENTE HORIZONTAL (DISEÑO 1):
-   Alarga el recuadro de IVES #SOMOS Linces al mismo alto de 116px que el Diseño 2
-   manteniendo encuadrada toda la imagen y el logo del lince sin recortes laterales */
 .card-horizontal:first-child .img-fondo-plantilla {
   inset: 0;
   width: 100%;
@@ -126,7 +123,6 @@
   object-fit: fill;
 }
 
-/* Franja azul institucional inferior en frente horizontal */
 .card-horizontal:first-child .lienzo-credencial {
   background: #ffffff;
   border-bottom: 6px solid #0B2859;
@@ -135,7 +131,6 @@
 
 /* ==========================================
    CABECERA DISEÑO 2 HORIZONTAL
-   (Mismo tono azul #133863 y alto 116px)
    ========================================== */
 .cabecera-diseno2-horizontal {
   position: absolute;
@@ -188,13 +183,11 @@
   letter-spacing: 0.8px;
 }
 
-/* Sube únicamente la gráfica del reverso vertical sin mover el logo superior */
 .credencial-card:not(.card-horizontal):last-child .img-fondo-plantilla {
   top: -10px;
   height: calc(100% + 10px);
 }
 
-/* En reverso horizontal oculta la plantilla vertical de fondo para dar paso al layout limpio */
 .card-horizontal:last-child .img-fondo-plantilla {
   display: none;
 }
@@ -213,7 +206,7 @@
 }
 
 /* =========================================
-   FRENTE VERTICAL (INTACTO)
+   FRENTE VERTICAL
    ========================================= */
 .capa-datos-frente {
   padding: 164px 12px 6px;
@@ -231,6 +224,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .bloque-textos-frente {
@@ -288,6 +282,7 @@
   font-size: 9.8px;
   font-weight: 750;
   line-height: 1.05;
+  text-transform: uppercase;
 }
 
 .bloque-vigencia {
@@ -307,10 +302,11 @@
   margin-top: 1px;
   font-size: 12.4px;
   font-weight: 550;
+  text-transform: uppercase;
 }
 
 /* =========================================
-   FRENTE HORIZONTAL (ADAPTADO 85 x 54 mm)
+   FRENTE HORIZONTAL
    ========================================= */
 .card-horizontal .capa-datos-frente {
   flex-direction: row;
@@ -376,6 +372,7 @@
 .card-horizontal .rvoe-alumno {
   font-size: 9.4px;
   line-height: 1.03;
+  text-transform: uppercase;
 }
 
 .card-horizontal .bloque-vigencia {
@@ -394,6 +391,7 @@
   font-size: 11px;
   font-weight: 800;
   color: #0B2859;
+  text-transform: uppercase;
 }
 
 /* ==========================================
@@ -538,7 +536,7 @@
 }
 
 /* ==========================================
-   REVERSO HORIZONTAL (BLANCO Y NEGRO)
+   REVERSO HORIZONTAL
    ========================================== */
 .card-horizontal .capa-datos-reverso {
   display: grid;
@@ -671,7 +669,6 @@
   color: #000000;
 }
 
-/* Dirección a lo largo encima de la línea gris divisoria */
 .barra-direccion-horizontal {
   grid-column: 1 / -1;
   width: 100%;
@@ -685,7 +682,6 @@
   letter-spacing: 0.1px;
 }
 
-/* www y correo debajo de la línea y separados de la franja negra inferior */
 .card-horizontal .pie-contacto-esquinas {
   grid-column: 1 / -1;
   padding: 4px 2px 3px;
@@ -727,7 +723,6 @@
   text-align: center;
 }
 
-/* Selector Vertical / Horizontal */
 .selector-orientacion {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -797,6 +792,17 @@
   cursor: not-allowed;
 }
 
+.aviso-impresion-bloqueada {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .botones-secundarios,
 .fila-input-vigencia {
   display: flex;
@@ -845,6 +851,33 @@
   color: #1e293b;
   font-size: 12px;
   font-weight: 700;
+}
+
+.panel-vigencia-alumno {
+  gap: 8px;
+}
+
+.fila-selector-vigencia {
+  width: 100%;
+  display: flex;
+  gap: 6px;
+}
+
+.select-vigencia {
+  padding: 7px 6px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.input-anio-vigencia {
+  width: 72px;
+  flex: 0 0 72px;
+  text-align: center;
 }
 
 .fila-input-vigencia {
@@ -1165,6 +1198,25 @@
   flex: 1.4;
   padding: 9px;
   font-size: 11.5px;
+}
+
+.modal-advertencia-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-advertencia {
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
 }
 
 @media (max-width: 900px) {

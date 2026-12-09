@@ -1,18 +1,16 @@
 ﻿import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { timeout } from 'rxjs/operators';
 import { Personal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
-import { BitacoraService } from '../../services/bitacora.service';
 
-export interface FormatoCredencial {
+export interface FormatoCredencialPersonal {
   id: string;
   nombre: string;
   frente: string;
   orientacion?: 'VERTICAL' | 'HORIZONTAL';
 }
 
-export interface TablaVigenciasDocente {
+export interface TablaVigencias {
   bach1: string;
   bach2: string;
   lic1: string;
@@ -20,6 +18,19 @@ export interface TablaVigenciasDocente {
   lic3: string;
   pos1: string;
   pos2: string;
+}
+
+export interface DatosCredencialView {
+  id_personal?: number;
+  clave: string;
+  no_empleado: string;
+  nombre: string;
+  puesto: string;
+  area: string;
+  campus: string;
+  fotografia: string;
+  telefono_emergencia: string;
+  activo: boolean;
 }
 
 @Component({
@@ -41,73 +52,63 @@ export class CredencialPersonal implements OnInit {
   advertenciaBajaVisible = signal(false);
 
   anioBase = signal<number>(2026);
-  vigencias = signal<TablaVigenciasDocente>(this.construirVigenciasPorAnio(2026));
-  errorVigencias = signal('');
+  vigencias = signal<TablaVigencias>(this.construirVigenciasPorAnio(2026));
 
-  readonly firmaAutoridad = '/img/uwuowo.jpeg';
-  private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v4';
+  // Firma digitalizada exactamente de la imagen proporcionada
+  readonly firmaAutoridad = this.crearFirmaFisicaSvg();
+
+  private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v1';
   private readonly VIGENCIAS_STORAGE_KEY = 'ives_vigencias_docente_v1';
 
-  private readonly PERSONAL_FICTICIO = {
+  private readonly PERSONAL_FICTICIO: DatosCredencialView = {
     id_personal: 1,
-    clave: 'PF0324',
-    num_empleado: '041344',
+    clave: 'MECA-PF0324',
+    no_empleado: 'PF0324',
     nombre: 'MENDOZA CASTILLO ALEJANDRA',
-    cedula_fiscal: 'MECA850412HDF',
-    tipo_personal: 'DOCENTE',
     puesto: 'Prestador de Servicios Profesionales Docentes',
-    especialidad: 'Licenciatura en Derecho',
-    departamento: 'Dirección de Licenciaturas',
-    sede: 'Campus Xalapa',
-    nivel: 'LDE',
+    area: 'Docencia',
+    campus: 'Campus Xalapa',
     fotografia: '',
-    telefono_emergencia: '228 186 7081',
+    telefono_emergencia: '1234567890',
     activo: true
   };
 
-  datosCredencial = computed(() => {
-    const p = this.personal();
-    if (!p) return null;
+  datosCredencial = computed<DatosCredencialView>(() => {
+    const p = this.personal() as Partial<DatosCredencialView> | null;
+    if (!p) return this.PERSONAL_FICTICIO;
 
     const esPrueba = (val?: string) => !val || val.trim().toLowerCase() === 'prueba';
 
     return {
       ...this.PERSONAL_FICTICIO,
       ...p,
-      nombre: esPrueba(p.nombre) ? this.PERSONAL_FICTICIO.nombre : p.nombre,
-      puesto: esPrueba(p.puesto) ? this.PERSONAL_FICTICIO.puesto : p.puesto,
-      clave: esPrueba(p.clave) ? this.PERSONAL_FICTICIO.clave : p.clave,
-      num_empleado: esPrueba(p.num_empleado) ? this.PERSONAL_FICTICIO.num_empleado : p.num_empleado,
-      cedula_fiscal: esPrueba(p.cedula_fiscal) ? this.PERSONAL_FICTICIO.cedula_fiscal : p.cedula_fiscal,
-      sede: esPrueba(p.sede) ? this.PERSONAL_FICTICIO.sede : p.sede,
-      tipo_personal: esPrueba(p.tipo_personal) ? this.PERSONAL_FICTICIO.tipo_personal : p.tipo_personal,
+      nombre: esPrueba(p.nombre) ? this.PERSONAL_FICTICIO.nombre : p.nombre!,
+      clave: esPrueba(p.clave) ? this.PERSONAL_FICTICIO.clave : p.clave!,
+      no_empleado: esPrueba(p.no_empleado) ? this.PERSONAL_FICTICIO.no_empleado : p.no_empleado!,
+      puesto: esPrueba(p.puesto) ? this.PERSONAL_FICTICIO.puesto : p.puesto!,
+      area: esPrueba(p.area) ? this.PERSONAL_FICTICIO.area : p.area!,
+      campus: esPrueba(p.campus) ? this.PERSONAL_FICTICIO.campus : p.campus!,
       telefono_emergencia: esPrueba(p.telefono_emergencia)
         ? this.PERSONAL_FICTICIO.telefono_emergencia
-        : p.telefono_emergencia
+        : p.telefono_emergencia!,
+      activo: p.activo ?? true
     };
   });
 
-  /**
-   * Habilita la edición de vigencias únicamente en credenciales de maestro / docente
-   */
   esMaestro = computed(() => {
     const p = this.datosCredencial();
-    if (!p) return false;
-    const tipo = (p.tipo_personal ?? '').toUpperCase();
-    const puesto = (p.puesto ?? '').toUpperCase();
+    const texto = `${p.puesto ?? ''} ${p.area ?? ''}`.toLowerCase();
     return (
-      tipo.includes('DOCENTE') ||
-      tipo.includes('MAESTRO') ||
-      tipo.includes('PROFESOR') ||
-      puesto.includes('DOCENTE') ||
-      puesto.includes('MAESTRO') ||
-      puesto.includes('PROFESOR')
+      texto.includes('docente') ||
+      texto.includes('maestr') ||
+      texto.includes('profesor') ||
+      texto.includes('catedr')
     );
   });
 
-  orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('VERTICAL');
+  orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('HORIZONTAL');
 
-  formatos = signal<FormatoCredencial[]>([
+  formatos = signal<FormatoCredencialPersonal[]>([
     {
       id: 'diseno-1',
       nombre: 'Diseño 1 (Oficial)',
@@ -138,8 +139,8 @@ export class CredencialPersonal implements OnInit {
     this.formatos().filter(f => (f.orientacion ?? 'VERTICAL') === this.orientacion())
   );
 
-  formatoActivoId = signal<string>('diseno-1');
-  fondoFrente = this.crearPlantillaOficialVertical();
+  formatoActivoId = signal<string>('diseno-h-1');
+  fondoFrente = this.crearPlantillaOficialHorizontal();
 
   editandoFormatoId = signal<string | null>(null);
   nuevoNombreFormato = signal<string>('');
@@ -149,15 +150,17 @@ export class CredencialPersonal implements OnInit {
   errorFormularioFormato = signal<string>('');
   guardando = signal<boolean>(false);
 
-  panelActivo = signal<'NINGUNO' | 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'>('NINGUNO');
+  panelActivo = signal<'NINGUNO' | 'FORMATOS' | 'AGREGAR_FORMATO' | 'VIGENCIA'>('NINGUNO');
   tipoCodigo = signal<'BARRAS' | 'QR'>('BARRAS');
 
   codigoCompuesto = computed(() => {
     const p = this.datosCredencial();
-    if (!p) return '';
     const clave = p.clave?.trim() ?? '';
-    const rfcPrefijo = (p.cedula_fiscal ?? '').trim().slice(0, 4).toUpperCase();
-    return rfcPrefijo ? `${rfcPrefijo}-${clave}` : clave;
+    const emp = p.no_empleado?.trim() ?? '';
+    if (clave && emp && !clave.includes(emp)) {
+      return `${clave}-${emp}`;
+    }
+    return clave || emp;
   });
 
   qrDataUrl = computed(() => {
@@ -188,26 +191,22 @@ export class CredencialPersonal implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id < 1) {
       this.cargando.set(false);
-      this.error.set('No se indicó un ID válido para el registro de personal.');
       return;
     }
 
-    this.personalService.getById(id).pipe(timeout(20000)).subscribe({
-      next: personal => {
-        this.personal.set(personal);
-        this.advertenciaBajaVisible.set(personal.activo === false);
+    this.personalService.getById(id).subscribe({
+      next: persona => {
+        this.personal.set(persona);
+        this.advertenciaBajaVisible.set((persona as Partial<DatosCredencialView>).activo === false);
         this.cargando.set(false);
       },
       error: () => {
         this.cargando.set(false);
-        this.error.set('No se pudo cargar el registro de personal.');
       }
     });
   }
 
-  /* ==================== VIGENCIAS DOCENTES ==================== */
-
-  private construirVigenciasPorAnio(anio: number): TablaVigenciasDocente {
+  private construirVigenciasPorAnio(anio: number): TablaVigencias {
     const sig = anio + 1;
     return {
       bach1: `AGO ${anio} - ENE ${sig}`,
@@ -220,20 +219,16 @@ export class CredencialPersonal implements OnInit {
     };
   }
 
-  generarVigenciasPorAnio(anioTexto: string): void {
-    const anio = Number(anioTexto);
-    if (!Number.isInteger(anio) || anio < 2020 || anio > 2099) {
-      this.errorVigencias.set('Ingresa un año entre 2020 y 2099.');
-      return;
-    }
-    this.errorVigencias.set('');
+  generarVigenciasPorAnio(anioStr: string): void {
+    const anio = parseInt(anioStr, 10);
+    if (!Number.isInteger(anio) || anio < 2020 || anio > 2099) return;
     this.anioBase.set(anio);
     const nuevas = this.construirVigenciasPorAnio(anio);
     this.vigencias.set(nuevas);
     this.persistirVigencias(nuevas);
   }
 
-  actualizarCeldaVigencia(campo: keyof TablaVigenciasDocente, valor: string): void {
+  actualizarCeldaVigencia(campo: keyof TablaVigencias, valor: string): void {
     const limpio = valor.toUpperCase();
     this.vigencias.update(actual => {
       const actualizado = { ...actual, [campo]: limpio };
@@ -242,32 +237,30 @@ export class CredencialPersonal implements OnInit {
     });
   }
 
+  actualizarVigencia(campo: keyof TablaVigencias, valor: string): void {
+    this.actualizarCeldaVigencia(campo, valor);
+  }
+
   private cargarVigenciasGuardadas(): void {
     if (typeof localStorage === 'undefined') return;
     try {
       const raw = localStorage.getItem(this.VIGENCIAS_STORAGE_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<TablaVigenciasDocente>;
+      const parsed = JSON.parse(raw) as Partial<TablaVigencias>;
       this.vigencias.update(base => ({ ...base, ...parsed }));
     } catch {
       // Ignorar errores de lectura
     }
   }
 
-  private persistirVigencias(tabla: TablaVigenciasDocente): void {
-    if (typeof localStorage === 'undefined') {
-      this.errorVigencias.set('No se pudieron guardar las vigencias en este navegador.');
-      return;
-    }
+  private persistirVigencias(datos: TablaVigencias): void {
+    if (typeof localStorage === 'undefined') return;
     try {
-      localStorage.setItem(this.VIGENCIAS_STORAGE_KEY, JSON.stringify(tabla));
-      this.errorVigencias.set('');
+      localStorage.setItem(this.VIGENCIAS_STORAGE_KEY, JSON.stringify(datos));
     } catch {
-      this.errorVigencias.set('No se pudieron guardar las vigencias en este navegador.');
+      // Ignorar errores de cuota
     }
   }
-
-  /* ==================== ORIENTACIÓN Y FORMATOS ==================== */
 
   cambiarOrientacion(nuevaOrientacion: 'VERTICAL' | 'HORIZONTAL'): void {
     if (this.orientacion() === nuevaOrientacion) return;
@@ -279,12 +272,12 @@ export class CredencialPersonal implements OnInit {
     this.cerrarFormularioFormato();
   }
 
-  seleccionarFormato(formato: FormatoCredencial): void {
+  seleccionarFormato(formato: FormatoCredencialPersonal): void {
     this.formatoActivoId.set(formato.id);
     this.fondoFrente = formato.frente;
   }
 
-  togglePanel(panel: 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'): void {
+  togglePanel(panel: 'FORMATOS' | 'AGREGAR_FORMATO' | 'VIGENCIA'): void {
     if (this.panelActivo() === panel) {
       this.panelActivo.set('NINGUNO');
       if (panel === 'AGREGAR_FORMATO') {
@@ -327,8 +320,9 @@ export class CredencialPersonal implements OnInit {
     event.preventDefault();
     this.arrastrandoSobreFrente.set(false);
     const file = event.dataTransfer?.files?.[0];
-    if (!file) return;
-    this.procesarArchivoImagen(file);
+    if (file) {
+      this.procesarArchivoImagen(file);
+    }
   }
 
   onArchivoSeleccionado(event: Event): void {
@@ -350,20 +344,11 @@ export class CredencialPersonal implements OnInit {
 
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result !== 'string') {
-        this.errorFormularioFormato.set('No se pudo leer la imagen seleccionada.');
-        return;
+      if (typeof reader.result === 'string') {
+        this.nuevoFrenteBase64.set(reader.result);
       }
-      this.nuevoFrenteBase64.set(reader.result);
     };
-    reader.onerror = () => this.errorFormularioFormato.set('No se pudo leer la imagen seleccionada.');
     reader.readAsDataURL(file);
-  }
-
-  private restaurarVistaPreviaActual(): void {
-    const formatoActual = this.formatosFiltrados().find(formato => formato.id === this.formatoActivoId())
-      ?? this.formatosFiltrados()[0];
-    if (formatoActual) this.fondoFrente = formatoActual.frente;
   }
 
   quitarImagen(event: Event): void {
@@ -371,11 +356,9 @@ export class CredencialPersonal implements OnInit {
     event.stopPropagation();
     this.nuevoFrenteBase64.set('');
     this.nombreArchivoFrente.set('');
-    this.restaurarVistaPreviaActual();
   }
 
   guardarFormato(): void {
-    if (this.guardando()) return;
     const nombre = this.nuevoNombreFormato().trim();
     const frente = this.nuevoFrenteBase64();
 
@@ -391,30 +374,28 @@ export class CredencialPersonal implements OnInit {
     this.guardando.set(true);
     this.errorFormularioFormato.set('');
 
-    try {
-      const idEditando = this.editandoFormatoId();
-      const actual = this.formatos();
-      const formatoGuardado: FormatoCredencial = {
-        id: idEditando ?? `custom-${Date.now()}`,
+    const idEditando = this.editandoFormatoId();
+    if (idEditando) {
+      this.formatos.update(lista =>
+        lista.map(item => (item.id === idEditando ? { ...item, nombre, frente } : item))
+      );
+      if (this.formatoActivoId() === idEditando) {
+        this.fondoFrente = frente;
+      }
+    } else {
+      const nuevoFormato: FormatoCredencialPersonal = {
+        id: `custom-${Date.now()}`,
         nombre,
         frente,
-        orientacion: idEditando
-          ? actual.find(item => item.id === idEditando)?.orientacion ?? this.orientacion()
-          : this.orientacion()
+        orientacion: this.orientacion()
       };
-      const actualizados = idEditando
-        ? actual.map(item => item.id === idEditando ? formatoGuardado : item)
-        : [...actual, formatoGuardado];
-
-      this.persistirFormatos(actualizados);
-      this.formatos.set(actualizados);
-      this.seleccionarFormato(formatoGuardado);
-      this.cerrarFormularioFormato();
-    } catch {
-      this.errorFormularioFormato.set('No se pudo guardar el diseño en este navegador. Revisa el espacio disponible.');
-    } finally {
-      this.guardando.set(false);
+      this.formatos.update(lista => [...lista, nuevoFormato]);
+      this.seleccionarFormato(nuevoFormato);
     }
+
+    this.persistirFormatos();
+    this.guardando.set(false);
+    this.cerrarFormularioFormato();
   }
 
   cerrarFormularioFormato(): void {
@@ -436,61 +417,49 @@ export class CredencialPersonal implements OnInit {
     try {
       const raw = localStorage.getItem(this.STORAGE_KEY);
       if (!raw) return;
-      const guardados: unknown = JSON.parse(raw);
-      if (!Array.isArray(guardados)) return;
-      this.formatos.update(base => {
-        const porId = new Map(base.map(formato => [formato.id, formato]));
-        for (const item of guardados) {
-          if (!this.esFormatoCredencial(item)) continue;
-          porId.set(item.id, { ...item, orientacion: item.orientacion ?? 'VERTICAL' });
+      const guardados = JSON.parse(raw) as FormatoCredencialPersonal[];
+      if (Array.isArray(guardados) && guardados.length > 0) {
+        const personalizados = guardados.filter(f => f.id.startsWith('custom-'));
+        if (personalizados.length > 0) {
+          this.formatos.update(base => [...base, ...personalizados]);
         }
-        return Array.from(porId.values());
-      });
-      const activo = this.formatos().find(formato => formato.id === this.formatoActivoId());
-      if (activo) this.fondoFrente = activo.frente;
+      }
     } catch {
       // Ignorar errores de almacenamiento
     }
   }
 
-  private esFormatoCredencial(formato: unknown): formato is FormatoCredencial {
-    if (typeof formato !== 'object' || formato === null) return false;
-    const registro = formato as Record<string, unknown>;
-    const orientacion = registro['orientacion'];
-    return typeof registro['id'] === 'string' &&
-      typeof registro['nombre'] === 'string' &&
-      typeof registro['frente'] === 'string' &&
-      (orientacion === undefined || orientacion === 'VERTICAL' || orientacion === 'HORIZONTAL');
-  }
-
-  private persistirFormatos(formatos: FormatoCredencial[]): void {
-    if (typeof localStorage === 'undefined') {
-      throw new Error('El almacenamiento local no está disponible.');
+  private persistirFormatos(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const personalizados = this.formatos().filter(f => f.id.startsWith('custom-'));
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(personalizados));
+    } catch {
+      this.errorFormularioFormato.set('No se pudo guardar en el navegador por límite de espacio.');
     }
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(formatos));
   }
 
   imprimirCredencial(): void {
-    const p = this.datosCredencial();
-    if (!p) {
-      this.error.set('No se puede imprimir porque no se cargó el registro de personal.');
-      return;
-    }
-    if (p.activo === false) {
+    const persona = this.datosCredencial();
+    if (persona.activo === false) {
       this.advertenciaBajaVisible.set(true);
       return;
     }
-    if (typeof window !== 'undefined') {
-      window.print();
-      try {
-        BitacoraService.registrarImpresionPersonal({
-          id_personal: p.id_personal,
-          nombre_personal: p.nombre
-        });
-      } catch {
-        this.error.set('La credencial se imprimió, pero no se pudo registrar en la bitácora.');
-      }
+
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const esHorizontal = this.orientacion() === 'HORIZONTAL';
+    const styleId = 'ives-print-page-orientation';
+    let styleTag = document.getElementById(styleId) as HTMLStyleElement | null;
+
+    if (!styleTag) {
+      styleTag = document.createElement('style');
+      styleTag.id = styleId;
+      document.head.appendChild(styleTag);
     }
+
+    styleTag.textContent = `@page { size: ${esHorizontal ? '86mm 54mm' : '54mm 86mm'}; margin: 0; }`;
+    window.print();
   }
 
   cerrarAdvertenciaBaja(): void {
@@ -560,8 +529,22 @@ export class CredencialPersonal implements OnInit {
     return canvas.toDataURL('image/png');
   }
 
-  /* ==================== PLANTILLAS SVG ==================== */
+  /* ==================== FIRMA DIGITALIZADA EXACTA ==================== */
+  private crearFirmaFisicaSvg(): string {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 135">
+      <g fill="none" stroke="#0f172a" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Arco envolvente exterior (abajo-izquierda hacia la curva superior derecha y regreso) -->
+        <path d="M98,118 C64,132 42,126 48,104 C56,74 114,44 166,28 C184,22 192,26 184,38 C172,56 116,84 68,104 C58,108 62,102 74,94 C106,72 134,54 148,46 C154,43 156,46 150,54 C140,68 130,86 138,98" stroke-width="2.5"/>
+        <!-- Trazos centrales cruzados, lazo derecho y remate angular -->
+        <path d="M84,82 C110,78 142,66 164,54 C172,50 176,54 172,64 L170,80 C170,83 174,80 182,74 M156,52 C164,48 172,52 168,60 C162,68 142,70 148,64 C154,58 176,56 180,58 C166,64 134,74 116,80 C138,70 186,54 212,50 C216,50 206,58 188,68" stroke-width="2.3"/>
+        <!-- Relleno caligráfico denso en el cruce central -->
+        <path d="M148,60 L176,53 M145,63 L178,56 M152,57 L172,52" stroke-width="3.2"/>
+      </g>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  }
 
+  /* ==================== PLANTILLAS SVG ==================== */
   private crearPlantillaOficialVertical(): string {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 516">
       <defs>
@@ -571,21 +554,17 @@ export class CredencialPersonal implements OnInit {
           <stop offset="100%" stop-color="#063163"/>
         </linearGradient>
       </defs>
-
       <rect width="324" height="516" fill="#ffffff"/>
       <polygon points="0,335 324,500 324,516 0,516" fill="#f1f5f9"/>
       <polygon points="0,265 324,430 324,475 0,310" fill="#f8fafc"/>
       <polygon points="60,220 324,355 324,400 20,245" fill="#f1f5f9" opacity="0.75"/>
-
       <path d="M0,0 H324 V224 Q324,242 306,242 H18 Q0,242 0,224 Z" fill="url(#bgAzul)"/>
-
       <g opacity="0.15" fill="#93c5fd">
         <polygon points="0,115 260,60 260,215 0,228"/>
         <rect x="24" y="125" width="36" height="72" rx="3" fill="#021d3d"/>
         <rect x="115" y="112" width="42" height="68" rx="3" fill="#021d3d"/>
         <rect x="188" y="98" width="46" height="72" rx="3" fill="#021d3d"/>
       </g>
-
       <g transform="translate(112, 16) scale(0.46)">
         <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
         <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
@@ -600,7 +579,6 @@ export class CredencialPersonal implements OnInit {
         <path d="M123 60 C123 44 134 35 148 35 C162 35 171 44 171 59 V64 H136 C137 71 142 75 149 75 C154 75 158 73 161 70 L170 77 C165 82 157 85 148 85 C133 85 123 75 123 60 Z M136 55 H158 C157 49 153 45 148 45 C142 45 137 49 136 55 Z" fill="#ffffff"/>
         <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
       </g>
-
       <text x="162" y="92" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="24" fill="#f59e0b" letter-spacing="1">
         <tspan fill="#ffffff" font-size="18">#</tspan>SOMOS
       </text>
@@ -618,7 +596,7 @@ export class CredencialPersonal implements OnInit {
       <path d="M0,0 H324 V210 Q162,240 0,210 Z" fill="#0f294a"/>
       <path d="M0,206 Q162,236 324,206 V215 Q162,245 0,215 Z" fill="#f59e0b"/>
       <text x="162" y="54" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-size="20" fill="#ffffff" letter-spacing="1">UNIVERSIDAD IVES</text>
-      <text x="162" y="74" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="10" fill="#cbd5e1" letter-spacing="2">PERSONAL INSTITUCIONAL</text>
+      <text x="162" y="74" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="10" fill="#cbd5e1" letter-spacing="2">CREDENCIAL INSTITUCIONAL</text>
     </svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
@@ -634,7 +612,6 @@ export class CredencialPersonal implements OnInit {
       <rect width="516" height="324" fill="#ffffff"/>
       <polygon points="160,324 516,180 516,324" fill="#f1f5f9"/>
       <path d="M0,0 H516 V94 Q516,106 504,106 H12 Q0,106 0,94 Z" fill="url(#bgAzulH)"/>
-
       <g transform="translate(22, 22) scale(0.48)">
         <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
         <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
@@ -649,7 +626,6 @@ export class CredencialPersonal implements OnInit {
         <path d="M123 60 C123 44 134 35 148 35 C162 35 171 44 171 59 V64 H136 C137 71 142 75 149 75 C154 75 158 73 161 70 L170 77 C165 82 157 85 148 85 C133 85 123 75 123 60 Z M136 55 H158 C157 49 153 45 148 45 C142 45 137 49 136 55 Z" fill="#ffffff"/>
         <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
       </g>
-
       <text x="485" y="54" text-anchor="end" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="24" fill="#f59e0b">
         <tspan fill="#ffffff" font-size="18">#</tspan>SOMOS <tspan font-family="Georgia, serif" fill="#ffffff" font-size="22">Linces</tspan>
       </text>

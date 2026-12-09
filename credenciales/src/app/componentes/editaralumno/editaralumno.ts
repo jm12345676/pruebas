@@ -46,7 +46,7 @@ export class EditarAlumno implements OnInit {
   guardando = false;
   guardandoCatalogo = false;
   error = '';
-  vigencia = ''; // Formato del input type="month": 'YYYY-MM'
+  vigencia = '';
   fotoVistaPrevia = signal('');
   private nombreArchivoFotografia = '';
   mostrarNuevaEscuela = false;
@@ -105,7 +105,6 @@ export class EditarAlumno implements OnInit {
     return abreviatura ? `${abreviatura} ${anio}` : `${mes}/${anio}`;
   }
 
-  /** Normaliza 'YYYY-MM-DD' o 'YYYY-MM' a 'YYYY-MM' para input type="month" */
   private normalizarMesAnio(valor: string | null | undefined): string {
     if (!valor) return '';
     const limpio = valor.trim();
@@ -133,12 +132,8 @@ export class EditarAlumno implements OnInit {
     if (esDataUrl) {
       this.fotoVistaPrevia.set(fotografia);
     } else {
-      try {
-        const guardada = localStorage.getItem(`ives_alumno_foto_${alumno.id_alumno}`);
-        this.fotoVistaPrevia.set(guardada ?? '');
-      } catch {
-        this.fotoVistaPrevia.set('');
-      }
+      const guardada = this.alumnoService.obtenerFotoLocal(alumno.id_alumno, alumno.matricula);
+      this.fotoVistaPrevia.set(guardada);
     }
   }
 
@@ -165,6 +160,7 @@ export class EditarAlumno implements OnInit {
     this.error = '';
 
     const vigenciaMesAnio = this.normalizarMesAnio(this.vigencia);
+    const matriculaLimpia = this.nuevo.matricula.trim();
 
     const alumno: CreateAlumno = {
       ...this.nuevo,
@@ -173,7 +169,7 @@ export class EditarAlumno implements OnInit {
       nombre,
       apellido_paterno: apellidoPaterno,
       apellido_materno: this.nuevo.apellido_materno.trim(),
-      matricula: this.nuevo.matricula.trim(),
+      matricula: matriculaLimpia,
       numero_emergencia: numeroEmergencia,
       id_escuela: idEscuela,
       id_nivel: idNivel
@@ -182,16 +178,10 @@ export class EditarAlumno implements OnInit {
     this.alumnoService.update(this.alumnoId, alumno).pipe(timeout(20000)).subscribe({
       next: () => {
         const fotoPreview = this.fotoVistaPrevia();
-        if (this.alumnoId !== null) {
-          try {
-            if (fotoPreview) {
-              localStorage.setItem(`ives_alumno_foto_${this.alumnoId}`, fotoPreview);
-            } else {
-              localStorage.removeItem(`ives_alumno_foto_${this.alumnoId}`);
-            }
-          } catch {
-            // Ignorar errores de almacenamiento local.
-          }
+        if (fotoPreview) {
+          this.alumnoService.guardarFotoLocal(this.alumnoId, matriculaLimpia, fotoPreview);
+        } else {
+          this.alumnoService.eliminarFotoLocal(this.alumnoId, matriculaLimpia);
         }
         this.router.navigate(['/inicio']);
       },
@@ -263,28 +253,21 @@ export class EditarAlumno implements OnInit {
     const archivo = input.files?.[0];
     if (!archivo || !this.nuevo) return;
 
-    if (!['image/jpeg', 'image/png'].includes(archivo.type)) {
-      this.error = 'Solo se permiten imágenes JPG y PNG.';
-      input.value = '';
-      this.cdr.detectChanges();
-      return;
-    }
-
-    const lector = new FileReader();
-    lector.onload = () => {
-      if (this.nuevo && typeof lector.result === 'string') {
-        this.nombreArchivoFotografia = archivo.name.slice(0, 50);
-        this.nuevo.fotografia = this.nombreArchivoFotografia;
-        this.fotoVistaPrevia.set(lector.result);
-        this.error = '';
+    this.alumnoService.procesarArchivoFoto(archivo)
+      .then(dataUrl => {
+        if (this.nuevo) {
+          this.nombreArchivoFotografia = archivo.name.slice(0, 50);
+          this.nuevo.fotografia = this.nombreArchivoFotografia;
+          this.fotoVistaPrevia.set(dataUrl);
+          this.error = '';
+          this.cdr.detectChanges();
+        }
+      })
+      .catch(err => {
+        this.error = err instanceof Error ? err.message : 'No se pudo leer la fotografía seleccionada.';
         this.cdr.detectChanges();
-      }
-    };
-    lector.onerror = () => {
-      this.error = 'No se pudo leer la fotografía seleccionada.';
-      this.cdr.detectChanges();
-    };
-    lector.readAsDataURL(archivo);
+      });
+
     input.value = '';
   }
 

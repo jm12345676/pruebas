@@ -37,12 +37,21 @@ export class Credenciales implements OnInit {
   private readonly alumnoService = inject(AlumnoService);
   private readonly nivelService = inject(NivelService);
   private readonly bitacoraService = inject(BitacoraService);
+
   error = signal('');
   alumnoCargado = signal(false);
   estatusAlumno = signal<EstatusAlumno | null>(null);
   advertenciaBajaVisible = signal(false);
   private alumnoId: number | null = null;
   private vigenciaLocal = '';
+  private fotoState = '';
+
+  readonly mesesVigencia = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  mesVigencia = signal<string>('AGO');
+  anioVigencia = signal<number>(new Date().getFullYear() + 1);
+
+  private readonly STORAGE_KEY = 'ives_formatos_credenciales_v1';
+  private readonly VIGENCIA_STORAGE_KEY = 'ives_vigencias_alumnos_v1';
 
   ngOnInit(): void {
     this.cargarPlantillaHorizontalDesdeBase();
@@ -50,17 +59,36 @@ export class Credenciales implements OnInit {
 
     const navigationState = typeof history === 'undefined' || history.state === null
       ? {}
-      : history.state as { vigencia?: unknown; alumno?: AlumnoApi; nivel?: Nivel };
-    const vigencia = navigationState.vigencia;
-    if (typeof vigencia === 'string') {
-      this.vigenciaLocal = vigencia;
-      this.alumno.update(actual => ({ ...actual, vigencia: vigencia || '—' }));
+      : history.state as {
+          vigencia?: unknown;
+          foto?: unknown;
+          fotoVistaPrevia?: unknown;
+          alumno?: AlumnoApi;
+          nivel?: Nivel;
+        };
+
+    if (typeof navigationState.foto === 'string' && navigationState.foto.startsWith('data:')) {
+      this.fotoState = navigationState.foto;
+    } else if (typeof navigationState.fotoVistaPrevia === 'string' && navigationState.fotoVistaPrevia.startsWith('data:')) {
+      this.fotoState = navigationState.fotoVistaPrevia;
     }
 
     const matricula = this.route.snapshot.paramMap.get('matricula');
     if (!matricula) {
       this.error.set('No se indicó una matrícula válida.');
       return;
+    }
+
+    const guardada = this.obtenerVigenciaGuardada(matricula);
+    const vigenciaInicial = typeof navigationState.vigencia === 'string' && navigationState.vigencia.trim()
+      ? navigationState.vigencia.trim()
+      : guardada;
+
+    if (vigenciaInicial) {
+      const formateada = this.formatearVigencia(vigenciaInicial);
+      this.vigenciaLocal = formateada;
+      this.sincronizarSelectorVigencia(formateada);
+      this.alumno.update(actual => ({ ...actual, vigencia: formateada || '—' }));
     }
 
     const alumno = navigationState.alumno;
@@ -102,33 +130,95 @@ export class Credenciales implements OnInit {
     this.error.set('');
     this.estatusAlumno.set(alumno.estatus ?? 'Activo');
     this.advertenciaBajaVisible.set(alumno.estatus === 'Baja');
+
     const nombre = alumno.nombre_completo?.trim() ||
       `${alumno.nombre} ${alumno.apellido_paterno} ${alumno.apellido_materno}`.replace(/\s+/g, ' ').trim();
+
+    const guardada = this.obtenerVigenciaGuardada(alumno.matricula);
+    const vigenciaFinal = this.formatearVigencia(
+      this.vigenciaLocal || guardada || alumno.vigencia || ''
+    ) || '—';
+
+    this.sincronizarSelectorVigencia(vigenciaFinal);
+
+    const fotoResuelta = this.resolverFotografiaAlumno(alumno);
+
     this.alumno.update(actual => ({
       ...actual,
       nombre: nombre.toUpperCase(),
       matricula: alumno.matricula,
       carrera: nivel?.nombre ?? alumno.nombre_nivel ?? '',
-      foto: alumno.fotografia,
-      rvoe: nivel?.rvoe ?? '',
-      vigencia: this.vigenciaLocal || alumno.vigencia || actual.vigencia
+      foto: fotoResuelta,
+      rvoe: (nivel?.rvoe ?? actual.rvoe ?? '').toUpperCase(),
+      vigencia: vigenciaFinal
     }));
 
     if (!nivel && alumno.id_nivel) {
       this.nivelService.getById(alumno.id_nivel).pipe(timeout(20000)).subscribe({
-        next: nivel => this.alumno.update(actual => ({
+        next: nivelCargado => this.alumno.update(actual => ({
           ...actual,
-          carrera: actual.carrera || nivel.nombre,
-          rvoe: nivel.rvoe
+          carrera: actual.carrera || nivelCargado.nombre,
+          rvoe: (nivelCargado.rvoe ?? '').toUpperCase()
         })),
         error: () => this.error.set('No se pudo cargar el nivel académico del alumno.')
       });
     }
   }
 
+  private resolverFotografiaAlumno(alumno: AlumnoApi): string {
+    if (this.fotoState) {
+      return this.fotoState;
+    }
+
+    const fotoGuardada = this.alumnoService.obtenerFotoLocal(alumno.id_alumno, alumno.matricula);
+    if (fotoGuardada) {
+      return fotoGuardada;
+    }
+
+    const fotoApi = (alumno.fotografia ?? '').trim();
+    if (
+      fotoApi &&
+      fotoApi !== 'sin_foto.jpg' &&
+      (fotoApi.startsWith('data:') || fotoApi.startsWith('http://') || fotoApi.startsWith('https://') || fotoApi.startsWith('/'))
+    ) {
+      return fotoApi;
+    }
+
+    return '';
+  }
+
+  private formatearVigencia(valor: string): string {
+    const limpio = (valor ?? '').trim().toUpperCase();
+    if (!limpio || limpio === '—') return '';
+
+    const matchIso = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(limpio);
+    if (matchIso) {
+      const anio = matchIso[1];
+      const mesIdx = parseInt(matchIso[2], 10) - 1;
+      const mesNombre = this.mesesVigencia[mesIdx];
+      if (mesNombre) {
+        return `${mesNombre} ${anio}`;
+      }
+    }
+
+    return limpio;
+  }
+
+  private sincronizarSelectorVigencia(vigencia: string): void {
+    const match = /^([A-Z]{3})\s+(\d{4})/.exec(vigencia.trim().toUpperCase());
+    if (match) {
+      if (this.mesesVigencia.includes(match[1])) {
+        this.mesVigencia.set(match[1]);
+      }
+      const anio = parseInt(match[2], 10);
+      if (Number.isInteger(anio)) {
+        this.anioVigencia.set(anio);
+      }
+    }
+  }
+
   readonly fondoReverso = '/img/Group%202030.png';
   readonly firmaAutoridad = '/img/uwuowo.jpeg';
-  private readonly STORAGE_KEY = 'ives_formatos_credenciales_v1';
 
   orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('VERTICAL');
 
@@ -191,7 +281,6 @@ export class Credenciales implements OnInit {
     return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&ecc=L&margin=0&color=000000&bgcolor=ffffff&data=${matricula}`;
   });
 
-  // Código de barras Code 128 generado a partir de la matrícula
   codigoBarras = computed(() => this.generarCodigoBarras(this.alumno().matricula.trim()));
 
   private readonly PATRON_CODE128: string[] = [
@@ -211,17 +300,16 @@ export class Credenciales implements OnInit {
   private generarCodigoBarras(texto: string): string {
     if (typeof document === 'undefined' || !texto) return '';
 
-    // Si son solo dígitos y cantidad par, usa Code C (más compacto); si no, Code B
     const soloDigito = /^\d+$/.test(texto) && texto.length % 2 === 0;
     const valor: number[] = [];
 
     if (soloDigito) {
-      valor.push(105); // Start C
+      valor.push(105);
       for (let i = 0; i < texto.length; i += 2) {
         valor.push(parseInt(texto.substring(i, i + 2), 10));
       }
     } else {
-      valor.push(104); // Start B
+      valor.push(104);
       for (const c of texto) {
         const codigo = c.charCodeAt(0);
         if (codigo < 32 || codigo > 126) return '';
@@ -229,17 +317,15 @@ export class Credenciales implements OnInit {
       }
     }
 
-    // Dígito verificador
     let suma = valor[0];
     for (let i = 1; i < valor.length; i++) {
       suma += valor[i] * i;
     }
     valor.push(suma % 103);
-    valor.push(106); // Stop
+    valor.push(106);
 
-    // Dibujo en canvas
-    const modulo = 4;      // píxeles por módulo
-    const margen = 10;     // módulos de margen blanco a cada lado
+    const modulo = 4;
+    const margen = 10;
     const alto = 120;
 
     const patron = valor.map(v => this.PATRON_CODE128[v]).join('');
@@ -504,13 +590,65 @@ export class Credenciales implements OnInit {
     this.panelActivo.update(actual => (actual === panel ? 'NINGUNO' : panel));
   }
 
+  actualizarAnioVigencia(valor: string): void {
+    const anio = parseInt(valor, 10);
+    if (Number.isInteger(anio)) {
+      this.anioVigencia.set(anio);
+    }
+  }
+
+  aplicarVigenciaRapida(mes: string, anioStr: string): void {
+    const anio = parseInt(anioStr, 10);
+    if (!mes || !Number.isInteger(anio) || anio < 2020 || anio > 2099) return;
+    this.mesVigencia.set(mes);
+    this.anioVigencia.set(anio);
+    this.actualizarVigencia(`${mes} ${anio}`);
+  }
+
   actualizarVigencia(nuevaVigencia: string): void {
-    this.vigenciaLocal = nuevaVigencia.trim().toUpperCase();
+    const formateada = this.formatearVigencia(nuevaVigencia);
+    this.vigenciaLocal = formateada;
+    this.sincronizarSelectorVigencia(formateada);
+
     this.alumno.update(actual => ({
       ...actual,
-      vigencia: this.vigenciaLocal || '—'
+      vigencia: formateada || '—'
     }));
+
+    const matricula = this.alumno().matricula.trim();
+    if (matricula) {
+      this.guardarVigenciaLocal(matricula, formateada);
+    }
+
     this.panelActivo.set('NINGUNO');
+  }
+
+  private obtenerVigenciaGuardada(matricula: string): string {
+    if (typeof localStorage === 'undefined' || !matricula) return '';
+    try {
+      const raw = localStorage.getItem(this.VIGENCIA_STORAGE_KEY);
+      if (!raw) return '';
+      const mapa = JSON.parse(raw) as Record<string, string>;
+      return mapa[matricula] ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  private guardarVigenciaLocal(matricula: string, vigencia: string): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(this.VIGENCIA_STORAGE_KEY);
+      const mapa: Record<string, string> = raw ? JSON.parse(raw) : {};
+      if (vigencia) {
+        mapa[matricula] = vigencia;
+      } else {
+        delete mapa[matricula];
+      }
+      localStorage.setItem(this.VIGENCIA_STORAGE_KEY, JSON.stringify(mapa));
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
   }
 
   iniciarEdicionFormatoActivo(): void {
@@ -688,6 +826,10 @@ export class Credenciales implements OnInit {
 
   cerrarAdvertenciaBaja(): void {
     this.advertenciaBajaVisible.set(false);
+  }
+
+  onErrorFotoAlumno(): void {
+    this.alumno.update(actual => ({ ...actual, foto: '' }));
   }
 
   onErrorImagen(event: Event): void {
