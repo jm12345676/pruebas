@@ -77,4 +77,14 @@ describe('CredencialPersonal', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.img-qr-credencial')).toBeTruthy();
   });
+
+  it('updates expiration month and year dynamically', () => {
+    expect(componente.vigencia()).toBe('DIC 2027');
+    componente.cambiarMesVigencia('jul');
+    componente.cambiarAnioVigencia('2028');
+    fixture.detectChanges();
+
+    expect(componente.vigencia()).toBe('JUL 2028');
+    expect(fixture.nativeElement.querySelector('.vigencia-valor')?.textContent?.trim()).toBe('JUL 2028');
+  });
 });

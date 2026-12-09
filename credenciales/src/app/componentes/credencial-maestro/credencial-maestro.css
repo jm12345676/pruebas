@@ -1,36 +1,61 @@
 .contenedor-principal {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 315px;
-  gap: 20px;
-  align-items: start;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 20px;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  min-height: 100vh;
   box-sizing: border-box;
-  font-family: 'Montserrat', system-ui, sans-serif;
+  padding: 75px 30px 30px;
+  font-family: 'Montserrat', Arial, Helvetica, "Segoe UI", Roboto, sans-serif;
   color: #0f172a;
+  background: #e2e8f0 url("/img/13.png") center / cover fixed no-repeat;
 }
 
 .btn-regresar {
-  grid-column: 1 / -1;
-  justify-self: start;
+  position: absolute;
+  top: 20px;
+  left: 30px;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 10px;
-  background: #0f172a;
+  gap: 8px;
+  padding: 9px 20px;
+  border-radius: 11px;
+  background: #1e2837;
   color: #ffffff;
-  font-size: 0.9rem;
-  font-weight: 600;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 25%);
+  font-size: 13px;
+  font-weight: 700;
   text-decoration: none;
+}
+
+.btn-regresar:hover {
+  background: #111722;
+}
+
+.alerta-estado {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #163e6c;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.alerta-estado.error {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
 /* ==================== ÁREA DE CREDENCIALES ==================== */
 .seccion-previa {
-  background: #dbe0e8;
-  border: 1.5px solid #1e293b;
+  flex: 2;
+  min-width: 0;
+  background: rgb(215 220 226 / 85%);
+  border: 2px solid #1e2837;
   border-radius: 16px;
   padding: 24px 20px;
   box-sizing: border-box;
@@ -484,15 +509,16 @@
 }
 
 /* ==================== REVERSO HORIZONTAL ==================== */
+/* ==================== REVERSO HORIZONTAL ==================== */
 .credencial-card.card-horizontal .capa-datos-reverso,
 .credencial-card.card-horizontal .capa-datos-reverso.reverso-qr,
 .credencial-card.card-horizontal .capa-datos-reverso:has(.modo-qr) {
   display: grid !important;
   grid-template-columns: 118px minmax(0, 1fr) !important;
-  grid-template-rows: auto 1fr auto !important;
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
   column-gap: 14px !important;
-  row-gap: 4px !important;
-  padding: 10px 14px !important;
+  row-gap: 2px !important;
+  padding: 7px 14px !important;
   box-sizing: border-box !important;
 }
 
@@ -506,20 +532,21 @@
   grid-row: 1 / 4 !important;
   justify-content: space-between !important;
   height: 100% !important;
-  gap: 4px !important;
+  min-height: 0 !important;
+  gap: 3px !important;
 }
 
 .credencial-card.card-horizontal .vigencia-encabezado {
-  font-size: 0.66rem;
+  font-size: 0.65rem;
 }
 
 .credencial-card.card-horizontal .celda-periodo {
-  font-size: 0.52rem;
-  padding: 3px 2px;
+  font-size: 0.51rem;
+  padding: 2px 2px;
 }
 
 .credencial-card.card-horizontal .etiqueta-nivel-vertical {
-  font-size: 0.46rem;
+  font-size: 0.45rem;
 }
 
 .credencial-card.card-horizontal .columna-acreditacion-firma {
@@ -534,13 +561,13 @@
 }
 
 .credencial-card.card-horizontal .texto-acreditacion {
-  font-size: 0.63rem !important;
-  line-height: 1.22 !important;
-  margin: 0 0 2px !important;
+  font-size: 0.61rem !important;
+  line-height: 1.16 !important;
+  margin: 0 0 1px !important;
 }
 
 .credencial-card.card-horizontal .bloque-firma {
-  margin: 1px 0 0 !important;
+  margin: 0 !important;
   padding: 0 !important;
   display: flex !important;
   flex-direction: column !important;
@@ -548,21 +575,23 @@
 }
 
 .credencial-card.card-horizontal .img-firma-autoridad {
-  height: 44px !important;
-  max-width: 165px !important;
+  height: 54px !important;
+  max-width: 195px !important;
+  transform: scale(1.14);
 }
 
 .credencial-card.card-horizontal .autoridad-nombre {
-  margin-top: 1px !important;
-  font-size: 0.84rem !important;
+  margin-top: -3px !important;
+  font-size: 0.82rem !important;
   font-weight: 800 !important;
-  line-height: 1.14 !important;
+  line-height: 1.12 !important;
 }
 
 .credencial-card.card-horizontal .autoridad-cargo {
-  font-size: 0.63rem !important;
+  margin-top: 1px !important;
+  font-size: 0.61rem !important;
   font-weight: 600 !important;
-  line-height: 1.16 !important;
+  line-height: 1.12 !important;
 }
 
 .credencial-card.card-horizontal .autoridad-cargo br {
@@ -575,8 +604,8 @@
   align-self: center !important;
   justify-self: center !important;
   width: 86% !important;
-  height: 56px !important;
-  margin: 2px auto !important;
+  height: 52px !important;
+  margin: 1px auto !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -585,7 +614,7 @@
 
 .credencial-card.card-horizontal .img-codigo-barras {
   width: 100% !important;
-  height: 56px !important;
+  height: 52px !important;
   object-fit: fill !important;
 }
 
@@ -594,7 +623,7 @@
   margin-bottom: -1px !important;
   padding: 0 8px !important;
   background: #ffffff !important;
-  font-size: 0.72rem !important;
+  font-size: 0.7rem !important;
   font-weight: 800 !important;
   letter-spacing: 0.05em !important;
   color: #0f172a !important;
@@ -605,18 +634,18 @@
   grid-row: 2 !important;
   align-self: center !important;
   justify-self: center !important;
-  width: 90px !important;
-  height: 90px !important;
-  max-height: 90px !important;
+  width: 72px !important;
+  height: 72px !important;
+  max-height: 72px !important;
   margin: 0 auto !important;
   padding: 0 !important;
 }
 
 .credencial-card.card-horizontal .img-qr-credencial {
-  width: 90px !important;
-  height: 90px !important;
-  max-width: 90px !important;
-  max-height: 90px !important;
+  width: 72px !important;
+  height: 72px !important;
+  max-width: 72px !important;
+  max-height: 72px !important;
   object-fit: contain !important;
 }
 
@@ -625,24 +654,24 @@
   grid-row: 3 !important;
   width: 100% !important;
   text-align: center !important;
-  line-height: 1.26 !important;
-  padding-top: 2px !important;
+  line-height: 1.18 !important;
+  padding-top: 1px !important;
 }
 
 .credencial-card.card-horizontal .emergencia-linea {
-  margin: 0 0 2px !important;
-  font-size: 0.65rem !important;
+  margin: 0 0 1px !important;
+  font-size: 0.63rem !important;
   color: #0f172a !important;
 }
 
 .credencial-card.card-horizontal .emergencia-tel {
-  font-size: 0.76rem !important;
+  font-size: 0.74rem !important;
   font-weight: 800 !important;
 }
 
 .credencial-card.card-horizontal .direccion-txt {
-  margin: 0 0 2px !important;
-  font-size: 0.58rem !important;
+  margin: 0 0 1px !important;
+  font-size: 0.56rem !important;
   color: #0f172a !important;
   white-space: nowrap !important;
 }
@@ -662,20 +691,24 @@
 }
 
 .credencial-card.card-horizontal .contacto-txt {
-  font-size: 0.6rem !important;
+  font-size: 0.59rem !important;
   font-weight: 700 !important;
   color: #0f172a !important;
 }
 
 /* ==================== CONTROLES LATERALES ==================== */
 .seccion-controles {
-  background: #ffffff;
+  flex: 1;
+  min-width: 280px;
+  max-width: 340px;
+  background: rgb(255 255 255 / 90%);
   border-radius: 18px;
   padding: 18px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-sizing: border-box;
 }
 
 .etiqueta-estado {
@@ -742,6 +775,17 @@
   cursor: not-allowed;
 }
 
+.aviso-impresion-bloqueada {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 .botones-secundarios {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -769,6 +813,7 @@
   border: 1.5px solid #cbd5e1;
   border-radius: 12px;
   padding: 12px;
+  background: #ffffff;
 }
 
 .panel-codigos {
@@ -783,31 +828,57 @@
   color: #1e293b;
 }
 
-/* ==================== EDITOR DE VIGENCIAS DOCENTE ==================== */
+/* Editor de Vigencias Docente */
 .panel-vigencias-docente {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #f8fafc;
 }
 
 .fila-anio-rapido {
   display: flex;
-  gap: 6px;
+  gap: 8px;
+}
+
+.input-vigencia {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.btn-aplicar-vigencia {
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: #163e6c;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .grupo-edit-nivel {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
 }
 
 .subtitulo-nivel {
   font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-weight: 800;
   color: #163e6c;
+  text-transform: uppercase;
 }
 
 .grid-inputs-vigencia {
@@ -818,21 +889,16 @@
 
 .input-celda-vigencia {
   width: 100%;
+  box-sizing: border-box;
   height: 32px;
   padding: 0 8px;
-  box-sizing: border-box;
   border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: #ffffff;
+  border-radius: 6px;
   font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.76rem;
+  font-weight: 700;
   color: #0f172a;
-}
-
-.input-celda-vigencia:focus {
-  outline: none;
-  border-color: #163e6c;
+  text-transform: uppercase;
 }
 
 .rejilla-codigos,
@@ -862,10 +928,11 @@
   color: #163e6c;
 }
 
-.input-vigencia,
 .input-nombre-formato {
   flex: 1;
   min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   height: 36px;
   padding: 0 10px;
   border: 1px solid #cbd5e1;
@@ -874,21 +941,9 @@
   font-size: 0.85rem;
 }
 
-.btn-aplicar-vigencia {
-  padding: 0 12px;
-  border: none;
-  border-radius: 8px;
-  background: #163e6c;
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 .btn-editar-formato {
   width: 100%;
-  margin-top: 4px;
+  margin-top: 8px;
   height: 34px;
   border: 1px dashed #94a3b8;
   border-radius: 8px;
@@ -969,9 +1024,18 @@
   text-align: center;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 900px) {
   .contenedor-principal {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 70px 16px 20px;
+  }
+
+  .seccion-previa,
+  .seccion-controles {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
   }
 }
 

@@ -1,5 +1,5 @@
 ﻿<div class="contenedor-principal">
-  <a routerLink="/personal" class="btn-regresar no-print">&#8592; Regresar</a>
+  <a [routerLink]="rutaRegreso()" class="btn-regresar no-print">&#8592; Regresar</a>
 
   @if (error()) {
     <p class="alerta-estado error no-print" role="alert">{{ error() }}</p>
@@ -24,13 +24,32 @@
               draggable="false"
               (error)="onErrorImagen($event)">
 
+            @if (orientacion() === 'HORIZONTAL') {
+              <div class="cabecera-diseno2-horizontal">
+                <svg class="logo-ives-izq-d2" viewBox="0 0 120 72" fill="none" aria-hidden="true">
+                  <rect x="4" y="6" width="112" height="60" rx="10" fill="#0B2859" stroke="#D4A017" stroke-width="3"/>
+                  <text x="60" y="45" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="28" letter-spacing="2">IVES</text>
+                </svg>
+                <div class="textos-centro-d2">
+                  <div class="titulo-ives-d2">UNIVERSIDAD IVES</div>
+                  <div class="subtitulo-ives-d2">CREDENCIAL DE PERSONAL</div>
+                </div>
+              </div>
+            }
+
             <div class="capa-datos-frente">
               <div class="contenedor-foto foto-vacia" aria-label="Espacio para fotografía"></div>
 
               <div class="bloque-textos-frente">
-                <div class="nombre-alumno">{{ persona.nombre }}</div>
-                <div class="zona-puesto-centrada">
-                  <div class="carrera-alumno">{{ persona.puesto }}</div>
+                <div class="etiqueta-rol">PERSONAL</div>
+                <div class="nombre-personal">{{ persona.nombre }}</div>
+                <div class="puesto-personal">{{ persona.puesto }}</div>
+                @if (persona.departamento) {
+                  <div class="sede-personal">{{ persona.departamento }}</div>
+                }
+                <div class="bloque-vigencia">
+                  <span class="vigencia-titulo">VIGENCIA</span>
+                  <span class="vigencia-valor">{{ vigencia() }}</span>
                 </div>
               </div>
             </div>
@@ -42,70 +61,39 @@
           <div class="cred-header no-print">Reverso</div>
 
           <div class="lienzo-credencial">
-            <div class="capa-datos-reverso" [class.reverso-qr]="tipoCodigo() === 'QR'">
+            <div class="capa-datos-reverso reverso-personal">
 
-              <!-- ZONA SUPERIOR: TABLA VIGENCIA (IZQ) + ACREDITACIÓN Y FIRMA (DER) -->
-              <div class="zona-superior-reverso">
-
-                <!-- COLUMNA IZQUIERDA: VIGENCIA -->
-                <div class="tabla-vigencia-niveles">
-                  <div class="vigencia-encabezado">VIGENCIA</div>
-
-                  <!-- BACHILLERATO -->
-                  <div class="grupo-nivel">
-                    <div class="celdas-periodos">
-                      <div class="celda-periodo">{{ vigencias().bach1 }}</div>
-                      <div class="celda-periodo">{{ vigencias().bach2 }}</div>
-                    </div>
-                    <span class="etiqueta-nivel-vertical">BACHILLERATO</span>
-                  </div>
-
-                  <!-- LICENCIATURA -->
-                  <div class="grupo-nivel">
-                    <div class="celdas-periodos">
-                      <div class="celda-periodo">{{ vigencias().lic1 }}</div>
-                      <div class="celda-periodo">{{ vigencias().lic2 }}</div>
-                      <div class="celda-periodo">{{ vigencias().lic3 }}</div>
-                    </div>
-                    <span class="etiqueta-nivel-vertical">LICENCIATURA</span>
-                  </div>
-
-                  <!-- POSGRADO -->
-                  <div class="grupo-nivel">
-                    <div class="celdas-periodos">
-                      <div class="celda-periodo">{{ vigencias().pos1 }}</div>
-                      <div class="celda-periodo">{{ vigencias().pos2 }}</div>
-                    </div>
-                    <span class="etiqueta-nivel-vertical">POSGRADO</span>
-                  </div>
+              @if (orientacion() === 'HORIZONTAL') {
+                <div class="cabecera-horizontal-reverso">
+                  <span class="sub-ives-horizontal">Instituto Veracruzano de Educación Superior</span>
                 </div>
+              }
 
-                <!-- COLUMNA DERECHA: ACREDITACIÓN Y FIRMA -->
-                <div class="columna-acreditacion-firma">
-                  <p class="texto-acreditacion">
-                    Esta credencial lo acredita como<br>
-                    <strong>{{ persona.puesto }}</strong> del<br>
-                    Bachillerato y la Universidad IVES
-                  </p>
+              <!-- COLUMNA IZQUIERDA (HORIZONTAL) / BLOQUE SUPERIOR (VERTICAL) -->
+              <div class="columna-izq-reverso">
+                <p class="texto-acreditacion">
+                  Esta credencial lo acredita como<br>
+                  <strong>{{ persona.puesto }}</strong> del<br>
+                  Bachillerato y la Universidad IVES
+                </p>
 
-                  <div class="bloque-firma">
-                    <img
-                      [src]="firmaAutoridad"
-                      class="img-firma-autoridad"
-                      alt="Firma de Dr. Andoni Luna Gómez"
-                      draggable="false"
-                      (error)="onErrorImagen($event)">
-                    <div class="autoridad-nombre">Dr. Andoni Luna Gómez</div>
-                    <div class="autoridad-cargo">
-                      Vicerrector de Administración y Finanzas
-                    </div>
+                <div class="bloque-firma">
+                  <img
+                    [src]="firmaAutoridad"
+                    class="img-firma-autoridad"
+                    alt="Firma de Dr. Andoni Luna Gómez"
+                    draggable="false"
+                    (error)="onErrorFirma($event)">
+                  <div class="autoridad-nombre">Dr. Andoni Luna Gómez</div>
+                  <div class="autoridad-cargo">
+                    Vicerrector de Administración y Finanzas
                   </div>
                 </div>
               </div>
 
-              <!-- ZONA INFERIOR: CÓDIGO DE BARRAS / QR + EMERGENCIA + CONTACTO -->
-              <div class="zona-inferior-reverso">
-                <div class="contenedor-codigo-barras" [class.modo-qr]="tipoCodigo() === 'QR'">
+              <!-- COLUMNA DERECHA (HORIZONTAL) / BLOQUE INFERIOR (VERTICAL) -->
+              <div class="columna-der-reverso">
+                <div class="contenedor-codigo-barras">
                   @if (tipoCodigo() === 'BARRAS') {
                     <img
                       [src]="codigoBarras()"
@@ -126,15 +114,23 @@
                 </div>
 
                 <div class="info-emergencia">
-                  <p class="emergencia-linea">
-                    En caso de emergencia llamar al: <strong class="emergencia-tel">{{ persona.telefono_emergencia }}</strong>
-                  </p>
-                  <p class="direccion-txt">Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver. Tel. (228) 812.34.56</p>
-                  <div class="fila-web-correo">
-                    <span class="contacto-txt">www.ives.edu.mx</span>
-                    <span class="contacto-txt">informes&#64;ives.edu.mx</span>
-                  </div>
+                  <p class="emergencia-titulo">En caso de emergencia llamar al:</p>
+                  <strong class="emergencia-tel">{{ persona.telefono_emergencia }}</strong>
+                  @if (orientacion() === 'VERTICAL') {
+                    <p class="direccion-txt">Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver. Tel. (228) 812.34.56</p>
+                  }
                 </div>
+              </div>
+
+              @if (orientacion() === 'HORIZONTAL') {
+                <div class="barra-direccion-horizontal">
+                  Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver. Tel. (228) 812.34.56
+                </div>
+              }
+
+              <div class="pie-contacto-esquinas">
+                <span>www.ives.edu.mx</span>
+                <span>informes&#64;ives.edu.mx</span>
               </div>
 
             </div>
@@ -178,6 +174,53 @@
         <p class="aviso-impresion-bloqueada" role="status">
           La impresión está bloqueada porque el personal está dado de baja.
         </p>
+      }
+
+      <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">
+        {{ panelActivo() === 'VIGENCIA' ? 'CERRAR VIGENCIA' : 'CAMBIAR VIGENCIA' }}
+      </button>
+
+      @if (panelActivo() === 'VIGENCIA') {
+        <section class="panel-formatos panel-vigencia-personal">
+          <p class="titulo-formatos">Vigencia (Mes y año de término)</p>
+
+          <div class="fila-selector-vigencia">
+            <select
+              class="select-vigencia"
+              aria-label="Mes de término de vigencia"
+              [value]="mesFinVigencia()"
+              (change)="cambiarMesVigencia($any($event.target).value)">
+              @for (mes of mesesAbreviados; track mes.valor) {
+                <option [value]="mes.valor">{{ mes.valor }} - {{ mes.nombre }}</option>
+              }
+            </select>
+
+            <input
+              type="number"
+              class="select-vigencia input-anio-vigencia"
+              aria-label="Año de término de vigencia"
+              min="2024"
+              max="2099"
+              [value]="anioFinVigencia()"
+              (input)="cambiarAnioVigencia($any($event.target).value)">
+          </div>
+
+          <div class="fila-input-vigencia">
+            <input
+              #inputVigenciaTxt
+              type="text"
+              class="input-vigencia"
+              placeholder="Ej. DIC 2027"
+              [value]="vigencia()"
+              (keyup.enter)="aplicarVigenciaPersonalizada(inputVigenciaTxt.value)">
+            <button
+              type="button"
+              class="btn-aplicar-vigencia"
+              (click)="aplicarVigenciaPersonalizada(inputVigenciaTxt.value)">
+              Aplicar
+            </button>
+          </div>
+        </section>
       }
 
       <div class="botones-secundarios">
@@ -319,7 +362,7 @@
         aria-labelledby="modal-advertencia-baja-titulo">
         <h2 id="modal-advertencia-baja-titulo">No se puede imprimir la credencial</h2>
         <p>
-          {{ datosCredencial().nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
+          {{ personal()?.nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
           Reactiva al personal desde Gestión de personal si corresponde.
         </p>
         <button type="button" (click)="cerrarAdvertenciaBaja()">Entendido</button>
