@@ -198,7 +198,7 @@
   text-wrap: balance;
 }
 
-/* ==================== REVERSO VERTICAL (ZONA INFERIOR CON MAYOR PRESENCIA) ==================== */
+/* ==================== REVERSO VERTICAL ==================== */
 .capa-datos-reverso {
   position: relative;
   z-index: 2;
@@ -407,7 +407,7 @@
   color: #0f172a;
 }
 
-/* ==================== REVERSO VERTICAL EN MODO QR (QR AMPLIADO) ==================== */
+/* ==================== REVERSO VERTICAL EN MODO QR ==================== */
 .credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr,
 .credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) {
   display: grid !important;
@@ -483,7 +483,7 @@
   padding-top: 2px !important;
 }
 
-/* ==================== REVERSO HORIZONTAL (QR Y ZONA INFERIOR AMPLIADOS) ==================== */
+/* ==================== REVERSO HORIZONTAL ==================== */
 .credencial-card.card-horizontal .capa-datos-reverso,
 .credencial-card.card-horizontal .capa-datos-reverso.reverso-qr,
 .credencial-card.card-horizontal .capa-datos-reverso:has(.modo-qr) {
@@ -783,58 +783,6 @@
   color: #1e293b;
 }
 
-/* ==================== EDITOR DE VIGENCIAS DOCENTE ==================== */
-.panel-vigencias-docente {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: #f8fafc;
-}
-
-.fila-anio-rapido {
-  display: flex;
-  gap: 6px;
-}
-
-.grupo-edit-nivel {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.subtitulo-nivel {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #163e6c;
-}
-
-.grid-inputs-vigencia {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.input-celda-vigencia {
-  width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: #ffffff;
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.input-celda-vigencia:focus {
-  outline: none;
-  border-color: #163e6c;
-}
-
 .rejilla-codigos,
 .rejilla-formatos {
   display: grid;
@@ -862,10 +810,11 @@
   color: #163e6c;
 }
 
-.input-vigencia,
 .input-nombre-formato {
   flex: 1;
   min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   height: 36px;
   padding: 0 10px;
   border: 1px solid #cbd5e1;
@@ -874,21 +823,9 @@
   font-size: 0.85rem;
 }
 
-.btn-aplicar-vigencia {
-  padding: 0 12px;
-  border: none;
-  border-radius: 8px;
-  background: #163e6c;
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 .btn-editar-formato {
   width: 100%;
-  margin-top: 4px;
+  margin-top: 8px;
   height: 34px;
   border: 1px dashed #94a3b8;
   border-radius: 8px;
@@ -975,7 +912,7 @@
   }
 }
 
-/* ==================== IMPRESIÓN EXACTA EN 2 HOJAS (SIN HOJAS EN BLANCO) ==================== */
+/* ==================== IMPRESIÓN EXACTA EN 2 HOJAS ==================== */
 @page {
   margin: 0;
 }
@@ -1019,7 +956,6 @@
     box-shadow: none !important;
   }
 
-  /* ==================== VERTICAL (54mm x 86mm -> 2 hojas exactas) ==================== */
   .credencial-card {
     width: 54mm !important;
     height: 85.8mm !important;
@@ -1053,7 +989,6 @@
     zoom: 0.711;
   }
 
-  /* ==================== HORIZONTAL (86mm x 54mm -> 2 hojas exactas) ==================== */
   .credencial-card.card-horizontal {
     width: 86mm !important;
     height: 53.8mm !important;

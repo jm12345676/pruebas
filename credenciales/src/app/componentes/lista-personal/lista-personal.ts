@@ -320,7 +320,11 @@ export class ListaPersonal implements OnInit {
   }
 
   verCredencial(personal: Personal): void {
-    this.router.navigate(['/personal/credencial', personal.id_personal], {
+    const rutaBase = this.esModoMaestros() || personal.tipo_personal === 'Maestro'
+      ? '/maestros/credencial'
+      : '/personal/credencial';
+
+    this.router.navigate([rutaBase, personal.id_personal], {
       state: { fotoPreview: this.vistaPrevia.get(personal.id_personal) ?? '' }
     });
   }

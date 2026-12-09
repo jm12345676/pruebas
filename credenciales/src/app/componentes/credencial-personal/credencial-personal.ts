@@ -51,59 +51,47 @@ export class CredencialPersonal implements OnInit {
   error = signal('');
   advertenciaBajaVisible = signal(false);
 
-  anioBase = signal<number>(2026);
   vigencias = signal<TablaVigencias>(this.construirVigenciasPorAnio(2026));
 
-  // Firma digitalizada exactamente de la imagen proporcionada
   readonly firmaAutoridad = this.crearFirmaFisicaSvg();
 
   private readonly STORAGE_KEY = 'ives_formatos_credenciales_personal_v1';
-  private readonly VIGENCIAS_STORAGE_KEY = 'ives_vigencias_docente_v1';
 
   private readonly PERSONAL_FICTICIO: DatosCredencialView = {
     id_personal: 1,
-    clave: 'MECA-PF0324',
-    no_empleado: 'PF0324',
-    nombre: 'MENDOZA CASTILLO ALEJANDRA',
-    puesto: 'Prestador de Servicios Profesionales Docentes',
-    area: 'Docencia',
+    clave: 'ADMI-041344',
+    no_empleado: '041344',
+    nombre: 'RAMÍREZ PÉREZ CARLOS',
+    puesto: 'Auxiliar Administrativo',
+    area: 'Administración',
     campus: 'Campus Xalapa',
     fotografia: '',
-    telefono_emergencia: '1234567890',
+    telefono_emergencia: '2281234567',
     activo: true
   };
 
   datosCredencial = computed<DatosCredencialView>(() => {
-    const p = this.personal() as Partial<DatosCredencialView> | null;
+    const p = this.personal() as Partial<Personal & DatosCredencialView> | null;
     if (!p) return this.PERSONAL_FICTICIO;
 
     const esPrueba = (val?: string) => !val || val.trim().toLowerCase() === 'prueba';
+    const numEmp = p.num_empleado ?? p.no_empleado;
 
     return {
       ...this.PERSONAL_FICTICIO,
-      ...p,
+      id_personal: p.id_personal ?? this.PERSONAL_FICTICIO.id_personal,
       nombre: esPrueba(p.nombre) ? this.PERSONAL_FICTICIO.nombre : p.nombre!,
       clave: esPrueba(p.clave) ? this.PERSONAL_FICTICIO.clave : p.clave!,
-      no_empleado: esPrueba(p.no_empleado) ? this.PERSONAL_FICTICIO.no_empleado : p.no_empleado!,
+      no_empleado: esPrueba(numEmp) ? this.PERSONAL_FICTICIO.no_empleado : numEmp!,
       puesto: esPrueba(p.puesto) ? this.PERSONAL_FICTICIO.puesto : p.puesto!,
-      area: esPrueba(p.area) ? this.PERSONAL_FICTICIO.area : p.area!,
-      campus: esPrueba(p.campus) ? this.PERSONAL_FICTICIO.campus : p.campus!,
+      area: esPrueba(p.departamento ?? p.area) ? this.PERSONAL_FICTICIO.area : (p.departamento ?? p.area)!,
+      campus: esPrueba(p.sede ?? p.campus) ? this.PERSONAL_FICTICIO.campus : (p.sede ?? p.campus)!,
+      fotografia: p.fotografia ?? '',
       telefono_emergencia: esPrueba(p.telefono_emergencia)
         ? this.PERSONAL_FICTICIO.telefono_emergencia
         : p.telefono_emergencia!,
       activo: p.activo ?? true
     };
-  });
-
-  esMaestro = computed(() => {
-    const p = this.datosCredencial();
-    const texto = `${p.puesto ?? ''} ${p.area ?? ''}`.toLowerCase();
-    return (
-      texto.includes('docente') ||
-      texto.includes('maestr') ||
-      texto.includes('profesor') ||
-      texto.includes('catedr')
-    );
   });
 
   orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('HORIZONTAL');
@@ -150,7 +138,7 @@ export class CredencialPersonal implements OnInit {
   errorFormularioFormato = signal<string>('');
   guardando = signal<boolean>(false);
 
-  panelActivo = signal<'NINGUNO' | 'FORMATOS' | 'AGREGAR_FORMATO' | 'VIGENCIA'>('NINGUNO');
+  panelActivo = signal<'NINGUNO' | 'FORMATOS' | 'AGREGAR_FORMATO'>('NINGUNO');
   tipoCodigo = signal<'BARRAS' | 'QR'>('BARRAS');
 
   codigoCompuesto = computed(() => {
@@ -186,7 +174,6 @@ export class CredencialPersonal implements OnInit {
 
   ngOnInit(): void {
     this.cargarFormatosGuardados();
-    this.cargarVigenciasGuardadas();
 
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id < 1) {
@@ -197,7 +184,7 @@ export class CredencialPersonal implements OnInit {
     this.personalService.getById(id).subscribe({
       next: persona => {
         this.personal.set(persona);
-        this.advertenciaBajaVisible.set((persona as Partial<DatosCredencialView>).activo === false);
+        this.advertenciaBajaVisible.set(persona.activo === false);
         this.cargando.set(false);
       },
       error: () => {
@@ -219,49 +206,6 @@ export class CredencialPersonal implements OnInit {
     };
   }
 
-  generarVigenciasPorAnio(anioStr: string): void {
-    const anio = parseInt(anioStr, 10);
-    if (!Number.isInteger(anio) || anio < 2020 || anio > 2099) return;
-    this.anioBase.set(anio);
-    const nuevas = this.construirVigenciasPorAnio(anio);
-    this.vigencias.set(nuevas);
-    this.persistirVigencias(nuevas);
-  }
-
-  actualizarCeldaVigencia(campo: keyof TablaVigencias, valor: string): void {
-    const limpio = valor.toUpperCase();
-    this.vigencias.update(actual => {
-      const actualizado = { ...actual, [campo]: limpio };
-      this.persistirVigencias(actualizado);
-      return actualizado;
-    });
-  }
-
-  actualizarVigencia(campo: keyof TablaVigencias, valor: string): void {
-    this.actualizarCeldaVigencia(campo, valor);
-  }
-
-  private cargarVigenciasGuardadas(): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      const raw = localStorage.getItem(this.VIGENCIAS_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<TablaVigencias>;
-      this.vigencias.update(base => ({ ...base, ...parsed }));
-    } catch {
-      // Ignorar errores de lectura
-    }
-  }
-
-  private persistirVigencias(datos: TablaVigencias): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(this.VIGENCIAS_STORAGE_KEY, JSON.stringify(datos));
-    } catch {
-      // Ignorar errores de cuota
-    }
-  }
-
   cambiarOrientacion(nuevaOrientacion: 'VERTICAL' | 'HORIZONTAL'): void {
     if (this.orientacion() === nuevaOrientacion) return;
     this.orientacion.set(nuevaOrientacion);
@@ -277,7 +221,7 @@ export class CredencialPersonal implements OnInit {
     this.fondoFrente = formato.frente;
   }
 
-  togglePanel(panel: 'FORMATOS' | 'AGREGAR_FORMATO' | 'VIGENCIA'): void {
+  togglePanel(panel: 'FORMATOS' | 'AGREGAR_FORMATO'): void {
     if (this.panelActivo() === panel) {
       this.panelActivo.set('NINGUNO');
       if (panel === 'AGREGAR_FORMATO') {
@@ -529,22 +473,17 @@ export class CredencialPersonal implements OnInit {
     return canvas.toDataURL('image/png');
   }
 
-  /* ==================== FIRMA DIGITALIZADA EXACTA ==================== */
   private crearFirmaFisicaSvg(): string {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 135">
       <g fill="none" stroke="#0f172a" stroke-linecap="round" stroke-linejoin="round">
-        <!-- Arco envolvente exterior (abajo-izquierda hacia la curva superior derecha y regreso) -->
         <path d="M98,118 C64,132 42,126 48,104 C56,74 114,44 166,28 C184,22 192,26 184,38 C172,56 116,84 68,104 C58,108 62,102 74,94 C106,72 134,54 148,46 C154,43 156,46 150,54 C140,68 130,86 138,98" stroke-width="2.5"/>
-        <!-- Trazos centrales cruzados, lazo derecho y remate angular -->
         <path d="M84,82 C110,78 142,66 164,54 C172,50 176,54 172,64 L170,80 C170,83 174,80 182,74 M156,52 C164,48 172,52 168,60 C162,68 142,70 148,64 C154,58 176,56 180,58 C166,64 134,74 116,80 C138,70 186,54 212,50 C216,50 206,58 188,68" stroke-width="2.3"/>
-        <!-- Relleno caligráfico denso en el cruce central -->
         <path d="M148,60 L176,53 M145,63 L178,56 M152,57 L172,52" stroke-width="3.2"/>
       </g>
     </svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 
-  /* ==================== PLANTILLAS SVG ==================== */
   private crearPlantillaOficialVertical(): string {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 516">
       <defs>

@@ -1,0 +1,413 @@
+<div class="contenedor-principal">
+  <a routerLink="/maestros" class="btn-regresar no-print">&#8592; Regresar</a>
+
+  @if (error()) {
+    <p class="alerta-estado error no-print" role="alert">{{ error() }}</p>
+  }
+  @if (cargando()) {
+    <p class="alerta-estado no-print" role="status">Cargando credencial del maestro...</p>
+  }
+
+  @if (datosCredencial(); as persona) {
+    <main class="seccion-previa">
+      <div #areaImpresion class="credenciales-grid" [class.modo-horizontal]="orientacion() === 'HORIZONTAL'">
+
+        <!-- ==================== FRENTE ==================== -->
+        <article class="credencial-card" [class.card-horizontal]="orientacion() === 'HORIZONTAL'">
+          <div class="cred-header no-print">Frente</div>
+
+          <div class="lienzo-credencial">
+            <img
+              [src]="fondoFrente"
+              class="img-fondo-plantilla"
+              alt="Plantilla frontal"
+              draggable="false"
+              (error)="onErrorImagen($event)">
+
+            <div class="capa-datos-frente">
+              <div class="contenedor-foto foto-vacia" aria-label="Espacio para fotografía"></div>
+
+              <div class="bloque-textos-frente">
+                <div class="nombre-alumno">{{ persona.nombre }}</div>
+                <div class="zona-puesto-centrada">
+                  <div class="carrera-alumno">{{ persona.puesto }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ==================== REVERSO ==================== -->
+        <article class="credencial-card" [class.card-horizontal]="orientacion() === 'HORIZONTAL'">
+          <div class="cred-header no-print">Reverso</div>
+
+          <div class="lienzo-credencial">
+            <div class="capa-datos-reverso" [class.reverso-qr]="tipoCodigo() === 'QR'">
+
+              <!-- ZONA SUPERIOR: TABLA VIGENCIA (IZQ) + ACREDITACIÓN Y FIRMA (DER) -->
+              <div class="zona-superior-reverso">
+
+                <!-- COLUMNA IZQUIERDA: VIGENCIA -->
+                <div class="tabla-vigencia-niveles">
+                  <div class="vigencia-encabezado">VIGENCIA</div>
+
+                  <!-- BACHILLERATO -->
+                  <div class="grupo-nivel">
+                    <div class="celdas-periodos">
+                      <div class="celda-periodo">{{ vigencias().bach1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().bach2 }}</div>
+                    </div>
+                    <span class="etiqueta-nivel-vertical">BACHILLERATO</span>
+                  </div>
+
+                  <!-- LICENCIATURA -->
+                  <div class="grupo-nivel">
+                    <div class="celdas-periodos">
+                      <div class="celda-periodo">{{ vigencias().lic1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().lic2 }}</div>
+                      <div class="celda-periodo">{{ vigencias().lic3 }}</div>
+                    </div>
+                    <span class="etiqueta-nivel-vertical">LICENCIATURA</span>
+                  </div>
+
+                  <!-- POSGRADO -->
+                  <div class="grupo-nivel">
+                    <div class="celdas-periodos">
+                      <div class="celda-periodo">{{ vigencias().pos1 }}</div>
+                      <div class="celda-periodo">{{ vigencias().pos2 }}</div>
+                    </div>
+                    <span class="etiqueta-nivel-vertical">POSGRADO</span>
+                  </div>
+                </div>
+
+                <!-- COLUMNA DERECHA: ACREDITACIÓN Y FIRMA -->
+                <div class="columna-acreditacion-firma">
+                  <p class="texto-acreditacion">
+                    Esta credencial lo acredita como<br>
+                    <strong>{{ persona.puesto }}</strong> del<br>
+                    Bachillerato y la Universidad IVES
+                  </p>
+
+                  <div class="bloque-firma">
+                    <img
+                      [src]="firmaAutoridad"
+                      class="img-firma-autoridad"
+                      alt="Firma de Dr. Andoni Luna Gómez"
+                      draggable="false"
+                      (error)="onErrorImagen($event)">
+                    <div class="autoridad-nombre">Dr. Andoni Luna Gómez</div>
+                    <div class="autoridad-cargo">
+                      Vicerrector de Administración y Finanzas
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ZONA INFERIOR: CÓDIGO DE BARRAS / QR + EMERGENCIA + CONTACTO -->
+              <div class="zona-inferior-reverso">
+                <div class="contenedor-codigo-barras" [class.modo-qr]="tipoCodigo() === 'QR'">
+                  @if (tipoCodigo() === 'BARRAS') {
+                    <img
+                      [src]="codigoBarras()"
+                      class="img-codigo-barras"
+                      alt="Código de barras {{ codigoCompuesto() }}"
+                      draggable="false"
+                      (error)="onErrorImagen($event)">
+                    <span class="codigo-num">{{ codigoCompuesto() }}</span>
+                  } @else {
+                    <img
+                      [src]="qrDataUrl()"
+                      crossorigin="anonymous"
+                      class="img-qr-credencial"
+                      alt="Código QR {{ codigoCompuesto() }}"
+                      draggable="false"
+                      (error)="onErrorImagen($event)">
+                  }
+                </div>
+
+                <div class="info-emergencia">
+                  <p class="emergencia-linea">
+                    En caso de emergencia llamar al: <strong class="emergencia-tel">{{ persona.telefono_emergencia }}</strong>
+                  </p>
+                  <p class="direccion-txt">Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver. Tel. (228) 812.34.56</p>
+                  <div class="fila-web-correo">
+                    <span class="contacto-txt">www.ives.edu.mx</span>
+                    <span class="contacto-txt">informes&#64;ives.edu.mx</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- ==================== CONTROLES LATERALES ==================== -->
+    <aside class="seccion-controles no-print">
+      <div class="etiqueta-estado">IMPRESIÓN CREDENCIAL</div>
+
+      <div class="selector-orientacion" role="group" aria-label="Orientación de credencial">
+        <button
+          type="button"
+          class="btn-orientacion"
+          [class.orientacion-activa]="orientacion() === 'VERTICAL'"
+          (click)="cambiarOrientacion('VERTICAL')">
+          <span class="icono-orientacion icono-vert"></span>
+          Vertical
+        </button>
+        <button
+          type="button"
+          class="btn-orientacion"
+          [class.orientacion-activa]="orientacion() === 'HORIZONTAL'"
+          (click)="cambiarOrientacion('HORIZONTAL')">
+          <span class="icono-orientacion icono-horiz"></span>
+          Horizontal
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="btn-accion"
+        [disabled]="persona.activo === false"
+        (click)="imprimirCredencial()">
+        IMPRIMIR CREDENCIAL
+      </button>
+
+      @if (persona.activo === false) {
+        <p class="aviso-impresion-bloqueada" role="status">
+          La impresión está bloqueada porque el maestro está dado de baja.
+        </p>
+      }
+
+      <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">
+        {{ panelActivo() === 'VIGENCIA' ? 'CERRAR VIGENCIAS' : 'CAMBIAR VIGENCIA' }}
+      </button>
+
+      @if (panelActivo() === 'VIGENCIA') {
+        <section class="panel-formatos panel-vigencias-docente">
+          <p class="titulo-formatos">Editar vigencias (Docente)</p>
+
+          <div class="fila-anio-rapido">
+            <input
+              #inputAnio
+              type="number"
+              class="input-vigencia"
+              [value]="anioBase()"
+              min="2020"
+              max="2099"
+              placeholder="Año base (2026)">
+            <button
+              type="button"
+              class="btn-aplicar-vigencia"
+              (click)="generarVigenciasPorAnio(inputAnio.value)">
+              Aplicar año
+            </button>
+          </div>
+
+          <div class="grupo-edit-nivel">
+            <span class="subtitulo-nivel">Bachillerato</span>
+            <div class="grid-inputs-vigencia">
+              <input
+                type="text"
+                class="input-celda-vigencia"
+                [value]="vigencias().bach1"
+                (input)="actualizarCeldaVigencia('bach1', $any($event.target).value)">
+              <input
+                type="text"
+                class="input-celda-vigencia"
+                [value]="vigencias().bach2"
+                (input)="actualizarCeldaVigencia('bach2', $any($event.target).value)">
+            </div>
+          </div>
+
+          <div class="grupo-edit-nivel">
+            <span class="subtitulo-nivel">Licenciatura</span>
+            <div class="grid-inputs-vigencia">
+              <input
+                type="text"
+                class="input-celda-vigencia"
+                [value]="vigencias().lic1"
+                (input)="actualizarCeldaVigencia('lic1', $any($event.target).value)">
+              <input
+                type="text"
+                class="input-celda-vigencia"
+                [value]="vigencias().lic2"
+                (input)="actualizarCeldaVigencia('lic2', $any($event.target).value)">
+              <input
+                type="text"
+                class="input-celda-vigencia"
+                [value]="vigencias().lic3"
+                (input)="actualizarCeldaVigencia('lic3', $any($event.target).value)">
+            </div>
+          </div>
+
+          <div class="grupo-edit-nivel">
+            <span class="subtitulo-nivel">Posgrado</span>
+            <div class="grid-inputs-vigencia">
+              <input
+                type="text"
+                class="input-celda-vigencia"
+                [value]="vigencias().pos1"
+                (input)="actualizarCeldaVigencia('pos1', $any($event.target).value)">
+              <input
+                type="text"
+                class="input-celda-vigencia"
+                [value]="vigencias().pos2"
+                (input)="actualizarCeldaVigencia('pos2', $any($event.target).value)">
+            </div>
+          </div>
+
+          <button type="button" class="btn-editar-formato" (click)="panelActivo.set('NINGUNO')">
+            Listo
+          </button>
+        </section>
+      }
+
+      <div class="botones-secundarios">
+        <button type="button" class="btn-mitad" (click)="togglePanel('FORMATOS')">CAMBIAR FORMATO</button>
+        <button
+          type="button"
+          class="btn-mitad"
+          [class.btn-cerrar-activo]="panelActivo() === 'AGREGAR_FORMATO'"
+          (click)="togglePanel('AGREGAR_FORMATO')">
+          {{ panelActivo() === 'AGREGAR_FORMATO' ? 'CERRAR FORMATO' : 'AGREGAR FORMATO' }}
+        </button>
+      </div>
+
+      @if (panelActivo() === 'FORMATOS') {
+        <section class="panel-formatos">
+          <p class="titulo-formatos">Seleccione el diseño ({{ orientacion() === 'VERTICAL' ? 'Vertical' : 'Horizontal' }})</p>
+          <div class="rejilla-formatos">
+            @for (item of formatosFiltrados(); track item.id) {
+              <button
+                type="button"
+                class="formato-item"
+                [class.activo]="formatoActivoId() === item.id"
+                (click)="seleccionarFormato(item)">
+                {{ item.nombre }}
+              </button>
+            }
+          </div>
+
+          <button type="button" class="btn-editar-formato" (click)="iniciarEdicionFormatoActivo()">
+            &#9998; Editar diseño seleccionado
+          </button>
+        </section>
+      }
+
+      @if (panelActivo() === 'AGREGAR_FORMATO') {
+        <section class="panel-formatos panel-nuevo-formato">
+          <div class="header-nuevo-formato">
+            <span class="titulo-formatos">
+              {{ editandoFormatoId() ? 'Editar diseño' : 'Crear nuevo diseño' }}
+            </span>
+            <span class="badge-medida">
+              {{ orientacion() === 'VERTICAL' ? '54 × 86 mm' : '86 × 54 mm' }}
+            </span>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="label-campo" for="nombreFormato">Nombre del diseño</label>
+            <input
+              id="nombreFormato"
+              type="text"
+              class="input-nombre-formato"
+              placeholder="Ej. Docente 2026"
+              [value]="nuevoNombreFormato()"
+              (input)="nuevoNombreFormato.set($any($event.target).value)">
+          </div>
+
+          <div class="campo-grupo">
+            <div class="fila-label-estado">
+              <span class="label-campo">Plantilla Frente ({{ orientacion() === 'VERTICAL' ? 'Vertical' : 'Horizontal' }})</span>
+              <span class="tag-obligatorio">Requerido</span>
+            </div>
+
+            <label
+              class="dropzone-card"
+              [class.dropzone-activa]="arrastrandoSobreFrente()"
+              [class.dropzone-cargada]="nuevoFrenteBase64()"
+              (dragover)="onDragOver($event)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDropArchivo($event)">
+
+              <input
+                type="file"
+                class="input-file-oculto"
+                accept="image/png, image/jpeg, image/webp"
+                (change)="onArchivoSeleccionado($event)">
+
+              @if (!nuevoFrenteBase64()) {
+                <div class="dropzone-vacia">
+                  <span class="icono-subida">&#8679;</span>
+                  <div class="textos-dropzone">
+                    <strong>Subir imagen frontal</strong>
+                    <span>Haz clic o arrastra PNG / JPG</span>
+                  </div>
+                </div>
+              } @else {
+                <div class="dropzone-preview">
+                  <img [src]="nuevoFrenteBase64()" alt="Vista previa frente" class="miniatura-plantilla">
+                  <div class="info-archivo">
+                    <span class="nombre-archivo">{{ nombreArchivoFrente() }}</span>
+                    <span class="estado-listo">&#10003; Lista para usar</span>
+                  </div>
+                  <button type="button" class="btn-quitar-img" title="Quitar imagen" (click)="quitarImagen($event)">&#10005;</button>
+                </div>
+              }
+            </label>
+          </div>
+
+          @if (errorFormularioFormato()) {
+            <div class="alerta-error-formato">&#9888; {{ errorFormularioFormato() }}</div>
+          }
+
+          <div class="acciones-nuevo-formato">
+            <button type="button" class="btn-cancelar-formato" (click)="cerrarFormularioFormato()">Cerrar</button>
+            <button type="button" class="btn-accion btn-guardar-formato" [disabled]="guardando()" (click)="guardarFormato()">
+              {{ guardando() ? 'Guardando...' : (editandoFormatoId() ? 'Actualizar diseño' : 'Guardar diseño') }}
+            </button>
+          </div>
+        </section>
+      }
+
+      <section class="panel-codigos" aria-label="Tipo de código">
+        <p class="titulo-formatos">Códigos</p>
+        <div class="rejilla-codigos">
+          <button
+            type="button"
+            class="opcion-codigo"
+            [class.codigo-activo]="tipoCodigo() === 'QR'"
+            (click)="alternarCodigo('QR')">
+            QR
+          </button>
+          <button
+            type="button"
+            class="opcion-codigo"
+            [class.codigo-activo]="tipoCodigo() === 'BARRAS'"
+            (click)="alternarCodigo('BARRAS')">
+            ||||||||||
+          </button>
+        </div>
+      </section>
+    </aside>
+  }
+
+  @if (advertenciaBajaVisible()) {
+    <div class="modal-advertencia-overlay">
+      <section
+        class="modal-advertencia"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="modal-advertencia-baja-titulo">
+        <h2 id="modal-advertencia-baja-titulo">No se puede imprimir la credencial</h2>
+        <p>
+          {{ datosCredencial().nombre }} está dado de baja. No se permite imprimir su credencial, sin importar el motivo de la baja.
+          Reactiva al maestro desde Gestión de maestros si corresponde.
+        </p>
+        <button type="button" (click)="cerrarAdvertenciaBaja()">Entendido</button>
+      </section>
+    </div>
+  }
+</div>

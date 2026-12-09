@@ -180,92 +180,6 @@
         </p>
       }
 
-      @if (esMaestro()) {
-        <button type="button" class="btn-accion" (click)="togglePanel('VIGENCIA')">
-          {{ panelActivo() === 'VIGENCIA' ? 'CERRAR VIGENCIAS' : 'CAMBIAR VIGENCIA' }}
-        </button>
-
-        @if (panelActivo() === 'VIGENCIA') {
-          <section class="panel-formatos panel-vigencias-docente">
-            <p class="titulo-formatos">Editar vigencias (Docente)</p>
-
-            <div class="fila-anio-rapido">
-              <input
-                #inputAnio
-                type="number"
-                class="input-vigencia"
-                [value]="anioBase()"
-                min="2020"
-                max="2099"
-                placeholder="Año base (2026)">
-              <button
-                type="button"
-                class="btn-aplicar-vigencia"
-                (click)="generarVigenciasPorAnio(inputAnio.value)">
-                Aplicar año
-              </button>
-            </div>
-
-            <div class="grupo-edit-nivel">
-              <span class="subtitulo-nivel">Bachillerato</span>
-              <div class="grid-inputs-vigencia">
-                <input
-                  type="text"
-                  class="input-celda-vigencia"
-                  [value]="vigencias().bach1"
-                  (input)="actualizarCeldaVigencia('bach1', $any($event.target).value)">
-                <input
-                  type="text"
-                  class="input-celda-vigencia"
-                  [value]="vigencias().bach2"
-                  (input)="actualizarCeldaVigencia('bach2', $any($event.target).value)">
-              </div>
-            </div>
-
-            <div class="grupo-edit-nivel">
-              <span class="subtitulo-nivel">Licenciatura</span>
-              <div class="grid-inputs-vigencia">
-                <input
-                  type="text"
-                  class="input-celda-vigencia"
-                  [value]="vigencias().lic1"
-                  (input)="actualizarCeldaVigencia('lic1', $any($event.target).value)">
-                <input
-                  type="text"
-                  class="input-celda-vigencia"
-                  [value]="vigencias().lic2"
-                  (input)="actualizarCeldaVigencia('lic2', $any($event.target).value)">
-                <input
-                  type="text"
-                  class="input-celda-vigencia"
-                  [value]="vigencias().lic3"
-                  (input)="actualizarCeldaVigencia('lic3', $any($event.target).value)">
-              </div>
-            </div>
-
-            <div class="grupo-edit-nivel">
-              <span class="subtitulo-nivel">Posgrado</span>
-              <div class="grid-inputs-vigencia">
-                <input
-                  type="text"
-                  class="input-celda-vigencia"
-                  [value]="vigencias().pos1"
-                  (input)="actualizarCeldaVigencia('pos1', $any($event.target).value)">
-                <input
-                  type="text"
-                  class="input-celda-vigencia"
-                  [value]="vigencias().pos2"
-                  (input)="actualizarCeldaVigencia('pos2', $any($event.target).value)">
-              </div>
-            </div>
-
-            <button type="button" class="btn-editar-formato" (click)="panelActivo.set('NINGUNO')">
-              Listo
-            </button>
-          </section>
-        }
-      }
-
       <div class="botones-secundarios">
         <button type="button" class="btn-mitad" (click)="togglePanel('FORMATOS')">CAMBIAR FORMATO</button>
         <button
@@ -315,7 +229,7 @@
               id="nombreFormato"
               type="text"
               class="input-nombre-formato"
-              placeholder="Ej. Docente 2026"
+              placeholder="Ej. Administrativo 2026"
               [value]="nuevoNombreFormato()"
               (input)="nuevoNombreFormato.set($any($event.target).value)">
           </div>
