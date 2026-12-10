@@ -45,7 +45,8 @@ describe('CredencialMaestro', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              paramMap: convertToParamMap({ id: '1' })
+              paramMap: convertToParamMap({ id: '1' }),
+              queryParamMap: convertToParamMap({})
             }
           }
         },
@@ -67,8 +68,8 @@ describe('CredencialMaestro', () => {
 
   it('debe cargar los datos del maestro y generar el código compuesto', () => {
     expect(component.cargando()).toBe(false);
-    expect(component.datosCredencial().nombre).toBe('MENDOZA CASTILLO ALEJANDRA');
-    expect(component.datosCredencial().no_empleado).toBe('PF0324');
+    expect(component.datosCredencial()?.nombre).toBe('MENDOZA CASTILLO ALEJANDRA');
+    expect(component.datosCredencial()?.num_empleado).toBe('PF0324');
     expect(component.codigoCompuesto()).toBe('MECA-PF0324');
   });
 
@@ -80,12 +81,12 @@ describe('CredencialMaestro', () => {
   });
 
   it('debe actualizar los periodos al aplicar un nuevo año base de vigencia', () => {
-    component.generarVigenciasPorAnio('2027');
+    component.aplicarAnioVigencia('2027');
 
-    expect(component.anioBase()).toBe(2027);
-    expect(component.vigencias().bach1).toBe('AGO 2027 - ENE 2028');
-    expect(component.vigencias().lic1).toBe('SEP 2027 - DIC 2027');
-    expect(component.vigencias().pos2).toBe('MAR 2028 - AGO 2028');
+    expect(component.anioBaseVigencia()).toBe(2027);
+    expect(component.vigencias().bachillerato[0]).toBe('AGO 2027 - ENE 2028');
+    expect(component.vigencias().licenciatura[0]).toBe('SEP 2027 - DIC 2027');
+    expect(component.vigencias().posgrado[1]).toBe('MAR 2028 - AGO 2028');
   });
 
   it('debe bloquear la impresión y mostrar advertencia si el maestro está dado de baja', () => {

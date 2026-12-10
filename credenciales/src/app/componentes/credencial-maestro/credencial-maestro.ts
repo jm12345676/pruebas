@@ -1,36 +1,20 @@
-import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Personal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
 
-export interface FormatoCredencialMaestro {
+interface FormatoCredencial {
   id: string;
   nombre: string;
-  frente: string;
-  orientacion?: 'VERTICAL' | 'HORIZONTAL';
+  orientacion: 'VERTICAL' | 'HORIZONTAL';
+  frenteUrl: string;
 }
 
-export interface TablaVigencias {
-  bach1: string;
-  bach2: string;
-  lic1: string;
-  lic2: string;
-  lic3: string;
-  pos1: string;
-  pos2: string;
-}
-
-export interface DatosCredencialMaestroView {
-  id_personal?: number;
-  clave: string;
-  no_empleado: string;
-  nombre: string;
-  puesto: string;
-  area: string;
-  campus: string;
-  fotografia: string;
-  telefono_emergencia: string;
-  activo: boolean;
+export interface VigenciasDocente {
+  bachillerato: string[];
+  licenciatura: string[];
+  posgrado: string[];
 }
 
 @Component({
@@ -40,259 +24,289 @@ export interface DatosCredencialMaestroView {
   templateUrl: './credencial-maestro.html',
   styleUrl: './credencial-maestro.css'
 })
-export class CredencialMaestro implements OnInit {
-  @ViewChild('areaImpresion') areaImpresion!: ElementRef<HTMLElement>;
-
-  private readonly route = inject(ActivatedRoute);
+export class CredencialMaestro implements OnInit, OnDestroy {
   private readonly personalService = inject(PersonalService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
 
-  maestro = signal<Personal | null>(null);
-  cargando = signal(true);
-  error = signal('');
-  advertenciaBajaVisible = signal(false);
+  private readonly storageFormatosKey = 'ives_formatos_credencial_maestros_v2';
+  private readonly printStyleElementId = 'ives-print-orientacion-maestro';
 
-  anioBase = signal<number>(2026);
-  vigencias = signal<TablaVigencias>(this.construirVigenciasPorAnio(2026));
+  readonly cargando = signal<boolean>(false);
+  readonly error = signal<string | null>(null);
+  readonly maestro = signal<Personal | null>(null);
+  readonly datosCredencial = this.maestro;
+  readonly fotoPreview = signal<string>('');
 
-  readonly firmaAutoridad = this.crearFirmaFisicaSvg();
+  // Siempre inicia en VERTICAL
+  readonly orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('VERTICAL');
+  readonly tipoCodigo = signal<'QR' | 'BARRAS'>('BARRAS');
+  readonly panelActivo = signal<'NINGUNO' | 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'>('NINGUNO');
+  readonly advertenciaBajaVisible = signal<boolean>(false);
 
-  private readonly STORAGE_KEY = 'ives_formatos_credenciales_maestro_v1';
-  private readonly VIGENCIAS_STORAGE_KEY = 'ives_vigencias_docente_v1';
+  readonly firmaAutoridad = '/img/firma.png';
+  readonly rutaRegreso = '/maestros';
 
-  private readonly MAESTRO_FICTICIO: DatosCredencialMaestroView = {
-    id_personal: 1,
-    clave: 'MECA-PF0324',
-    no_empleado: 'PF0324',
-    nombre: 'MENDOZA CASTILLO ALEJANDRA',
-    puesto: 'Prestador de Servicios Profesionales Docentes',
-    area: 'Docencia',
-    campus: 'Campus Xalapa',
-    fotografia: '',
-    telefono_emergencia: '1234567890',
-    activo: true
-  };
+  // ==================== VIGENCIAS DOCENTE ====================
+  readonly anioBaseVigencia = signal<number>(2026);
+  readonly vigencias = signal<VigenciasDocente>(this.generarVigenciasPorAnio(2026));
 
-  datosCredencial = computed<DatosCredencialMaestroView>(() => {
-    const p = this.maestro() as Partial<Personal & DatosCredencialMaestroView> | null;
-    if (!p) return this.MAESTRO_FICTICIO;
+  // ==================== FORMATOS / PLANTILLAS ====================
+  readonly formatos = signal<FormatoCredencial[]>(this.cargarFormatosIniciales());
+  readonly formatoActivoId = signal<string>('default-vertical');
 
-    const esPrueba = (val?: string) => !val || val.trim().toLowerCase() === 'prueba';
-    const numEmp = p.num_empleado ?? p.no_empleado;
-
-    return {
-      ...this.MAESTRO_FICTICIO,
-      id_personal: p.id_personal ?? this.MAESTRO_FICTICIO.id_personal,
-      nombre: esPrueba(p.nombre) ? this.MAESTRO_FICTICIO.nombre : p.nombre!,
-      clave: esPrueba(p.clave) ? this.MAESTRO_FICTICIO.clave : p.clave!,
-      no_empleado: esPrueba(numEmp) ? this.MAESTRO_FICTICIO.no_empleado : numEmp!,
-      puesto: esPrueba(p.puesto) ? this.MAESTRO_FICTICIO.puesto : p.puesto!,
-      area: esPrueba(p.especialidad ?? p.area) ? this.MAESTRO_FICTICIO.area : (p.especialidad ?? p.area)!,
-      campus: esPrueba(p.sede ?? p.campus) ? this.MAESTRO_FICTICIO.campus : (p.sede ?? p.campus)!,
-      fotografia: p.fotografia ?? '',
-      telefono_emergencia: esPrueba(p.telefono_emergencia)
-        ? this.MAESTRO_FICTICIO.telefono_emergencia
-        : p.telefono_emergencia!,
-      activo: p.activo ?? true
-    };
-  });
-
-  orientacion = signal<'VERTICAL' | 'HORIZONTAL'>('HORIZONTAL');
-
-  formatos = signal<FormatoCredencialMaestro[]>([
-    {
-      id: 'diseno-1',
-      nombre: 'Diseño 1 (Oficial)',
-      frente: this.crearPlantillaOficialVertical(),
-      orientacion: 'VERTICAL'
-    },
-    {
-      id: 'diseno-2',
-      nombre: 'Diseño 2 (Alternativo)',
-      frente: this.crearPlantillaAlternativaVertical(),
-      orientacion: 'VERTICAL'
-    },
-    {
-      id: 'diseno-h-1',
-      nombre: 'Diseño 1 (Horizontal)',
-      frente: this.crearPlantillaOficialHorizontal(),
-      orientacion: 'HORIZONTAL'
-    },
-    {
-      id: 'diseno-h-2',
-      nombre: 'Diseño 2 (Alternativo)',
-      frente: this.crearPlantillaAlternativaHorizontal(),
-      orientacion: 'HORIZONTAL'
-    }
-  ]);
-
-  formatosFiltrados = computed(() =>
-    this.formatos().filter(f => (f.orientacion ?? 'VERTICAL') === this.orientacion())
+  readonly formatosFiltrados = computed(() =>
+    this.formatos().filter((f) => f.orientacion === this.orientacion())
   );
 
-  formatoActivoId = signal<string>('diseno-h-1');
-  fondoFrente = this.crearPlantillaOficialHorizontal();
+  readonly editandoFormatoId = signal<string | null>(null);
+  readonly nuevoNombreFormato = signal<string>('');
+  readonly nuevoFrenteBase64 = signal<string>('');
+  readonly nombreArchivoFrente = signal<string>('');
+  readonly arrastrandoSobreFrente = signal<boolean>(false);
+  readonly errorFormularioFormato = signal<string | null>(null);
+  readonly guardando = signal<boolean>(false);
 
-  editandoFormatoId = signal<string | null>(null);
-  nuevoNombreFormato = signal<string>('');
-  nuevoFrenteBase64 = signal<string>('');
-  nombreArchivoFrente = signal<string>('');
-  arrastrandoSobreFrente = signal<boolean>(false);
-  errorFormularioFormato = signal<string>('');
-  guardando = signal<boolean>(false);
-
-  panelActivo = signal<'NINGUNO' | 'FORMATOS' | 'AGREGAR_FORMATO' | 'VIGENCIA'>('NINGUNO');
-  tipoCodigo = signal<'BARRAS' | 'QR'>('BARRAS');
-
-  codigoCompuesto = computed(() => {
-    const p = this.datosCredencial();
-    const clave = p.clave?.trim() ?? '';
-    const emp = p.no_empleado?.trim() ?? '';
-    if (clave && emp && !clave.includes(emp)) {
-      return `${clave}-${emp}`;
+  get fondoFrente(): string {
+    const activo = this.formatos().find((f) => f.id === this.formatoActivoId());
+    if (activo && activo.orientacion === this.orientacion()) {
+      return activo.frenteUrl;
     }
-    return clave || emp;
+    const primeroDeOrientacion = this.formatosFiltrados()[0];
+    return primeroDeOrientacion?.frenteUrl || '/img/11.png';
+  }
+
+  // ==================== CÓDIGO COMPUESTO, QR Y BARRAS ====================
+  readonly codigoCompuesto = computed<string>(() => {
+    const m = this.maestro();
+    if (!m) return 'MECA-PF0000';
+    if (m.clave) return String(m.clave).trim().toUpperCase();
+
+    const idPad = String(m.id_personal ?? 0).padStart(3, '0');
+    const emp = m.num_empleado || `EMP${String(m.id_personal ?? 0).padStart(5, '0')}`;
+    return `DOC-2026-${idPad}-${emp}`;
   });
 
-  qrDataUrl = computed(() => {
-    const valor = encodeURIComponent(this.codigoCompuesto());
-    return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&ecc=M&margin=0&color=000000&bgcolor=ffffff&data=${valor}`;
+  readonly qrDataUrl = computed<string>(() => {
+    const data = encodeURIComponent(this.codigoCompuesto());
+    return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=${data}`;
   });
 
-  codigoBarras = computed(() => this.generarCodigoBarras(this.codigoCompuesto()));
-
-  private readonly PATRON_CODE128: string[] = [
-    '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
-    '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
-    '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
-    '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
-    '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
-    '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
-    '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
-    '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
-    '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
-    '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
-    '114131','311141','411131','211412','211214','211232','2331112'
-  ];
+  readonly codigoBarras = computed<string>(() => {
+    return this.generarCode128DataUrl(this.codigoCompuesto());
+  });
 
   ngOnInit(): void {
-    this.cargarFormatosGuardados();
-    this.cargarVigenciasGuardadas();
-
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!Number.isInteger(id) || id < 1) {
-      this.cargando.set(false);
-      return;
+    const navState = history.state as { fotoPreview?: string; orientacion?: string } | undefined;
+    if (navState?.fotoPreview) {
+      this.fotoPreview.set(navState.fotoPreview);
     }
 
+    const orientacionQuery = this.route.snapshot.queryParamMap.get('orientacion');
+    const orientacionInicial: 'VERTICAL' | 'HORIZONTAL' =
+      orientacionQuery === 'HORIZONTAL' || navState?.orientacion === 'HORIZONTAL'
+        ? 'HORIZONTAL'
+        : 'VERTICAL';
+
+    this.orientacion.set(orientacionInicial);
+    const formatoInicial = this.formatosFiltrados()[0];
+    if (formatoInicial) {
+      this.formatoActivoId.set(formatoInicial.id);
+    }
+    this.sincronizarOrientacionImpresion(orientacionInicial);
+
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!id) {
+      this.error.set('No se proporcionó un identificador de maestro válido.');
+      return;
+    }
+    this.cargarMaestro(id);
+  }
+
+  ngOnDestroy(): void {
+    const styleEl = this.document.getElementById(this.printStyleElementId);
+    styleEl?.remove();
+  }
+
+  private cargarMaestro(id: number): void {
+    this.cargando.set(true);
+    this.error.set(null);
+
     this.personalService.getById(id).subscribe({
-      next: persona => {
+      next: (persona) => {
         this.maestro.set(persona);
-        this.advertenciaBajaVisible.set(persona.activo === false);
         this.cargando.set(false);
       },
       error: () => {
+        this.error.set('No se pudo cargar la información del maestro desde el servidor.');
         this.cargando.set(false);
       }
     });
   }
 
-  private construirVigenciasPorAnio(anio: number): TablaVigencias {
-    const sig = anio + 1;
-    return {
-      bach1: `AGO ${anio} - ENE ${sig}`,
-      bach2: `FEB ${sig} - JUL ${sig}`,
-      lic1: `SEP ${anio} - DIC ${anio}`,
-      lic2: `ENE ${sig} - ABR ${sig}`,
-      lic3: `MAY ${sig} - AGO ${sig}`,
-      pos1: `SEP ${anio} - FEB ${sig}`,
-      pos2: `MAR ${sig} - AGO ${sig}`
-    };
-  }
+  private generarCode128DataUrl(texto: string): string {
+    const limpio = (texto || 'MECA-PF0000').trim();
+    const patrones: string[] = [
+      '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+      '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+      '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+      '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+      '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+      '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+      '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+      '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+      '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+      '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+      '114131','311141','411131','211412','211214','211232','2331112'
+    ];
 
-  generarVigenciasPorAnio(anioStr: string): void {
-    const anio = parseInt(anioStr, 10);
-    if (!Number.isInteger(anio) || anio < 2020 || anio > 2099) return;
-    this.anioBase.set(anio);
-    const nuevas = this.construirVigenciasPorAnio(anio);
-    this.vigencias.set(nuevas);
-    this.persistirVigencias(nuevas);
-  }
+    const codigos: number[] = [104];
+    let checksum = 104;
 
-  actualizarCeldaVigencia(campo: keyof TablaVigencias, valor: string): void {
-    const limpio = valor.toUpperCase();
-    this.vigencias.update(actual => {
-      const actualizado = { ...actual, [campo]: limpio };
-      this.persistirVigencias(actualizado);
-      return actualizado;
-    });
-  }
-
-  actualizarVigencia(campo: keyof TablaVigencias, valor: string): void {
-    this.actualizarCeldaVigencia(campo, valor);
-  }
-
-  private cargarVigenciasGuardadas(): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      const raw = localStorage.getItem(this.VIGENCIAS_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<TablaVigencias>;
-      this.vigencias.update(base => ({ ...base, ...parsed }));
-    } catch {
-      // Ignorar errores de lectura
+    for (let i = 0; i < limpio.length; i++) {
+      const code = limpio.charCodeAt(i);
+      const val = code >= 32 && code <= 126 ? code - 32 : 0;
+      codigos.push(val);
+      checksum += val * (i + 1);
     }
-  }
 
-  private persistirVigencias(datos: TablaVigencias): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(this.VIGENCIAS_STORAGE_KEY, JSON.stringify(datos));
-    } catch {
-      // Ignorar errores de cuota
-    }
-  }
+    codigos.push(checksum % 103);
+    codigos.push(106);
 
-  cambiarOrientacion(nuevaOrientacion: 'VERTICAL' | 'HORIZONTAL'): void {
-    if (this.orientacion() === nuevaOrientacion) return;
-    this.orientacion.set(nuevaOrientacion);
-    const disponibles = this.formatosFiltrados();
-    if (disponibles.length > 0) {
-      this.seleccionarFormato(disponibles[0]);
-    }
-    this.cerrarFormularioFormato();
-  }
+    const secuencia = codigos.map((c) => patrones[c]).join('');
+    const modulos = secuencia.split('').reduce((acc, n) => acc + Number(n), 0);
 
-  seleccionarFormato(formato: FormatoCredencialMaestro): void {
-    this.formatoActivoId.set(formato.id);
-    this.fondoFrente = formato.frente;
-  }
+    const escala = 2;
+    const quietZone = 10;
+    const alto = 64;
 
-  togglePanel(panel: 'FORMATOS' | 'AGREGAR_FORMATO' | 'VIGENCIA'): void {
-    if (this.panelActivo() === panel) {
-      this.panelActivo.set('NINGUNO');
-      if (panel === 'AGREGAR_FORMATO') {
-        this.resetFormularioFormato();
+    const canvas = this.document.createElement('canvas');
+    canvas.width = (modulos + quietZone * 2) * escala;
+    canvas.height = alto;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#000000';
+    let x = quietZone * escala;
+    for (let i = 0; i < secuencia.length; i++) {
+      const ancho = Number(secuencia[i]) * escala;
+      if (i % 2 === 0) {
+        ctx.fillRect(x, 0, ancho, alto);
       }
-      return;
+      x += ancho;
     }
-    if (panel === 'AGREGAR_FORMATO') {
-      this.resetFormularioFormato();
-    }
-    this.panelActivo.set(panel);
+
+    return canvas.toDataURL('image/png');
   }
 
-  alternarCodigo(tipo: 'BARRAS' | 'QR'): void {
+  // ==================== CONTROLES DE CREDENCIAL ====================
+  cambiarOrientacion(nueva: 'VERTICAL' | 'HORIZONTAL'): void {
+    this.orientacion.set(nueva);
+    this.sincronizarOrientacionImpresion(nueva);
+
+    const disponible = this.formatosFiltrados()[0];
+    if (disponible) {
+      this.formatoActivoId.set(disponible.id);
+    }
+    if (this.panelActivo() === 'AGREGAR_FORMATO') {
+      this.cerrarFormularioFormato();
+    }
+  }
+
+  alternarCodigo(tipo: 'QR' | 'BARRAS'): void {
     this.tipoCodigo.set(tipo);
   }
 
+  togglePanel(panel: 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'): void {
+    if (panel === 'AGREGAR_FORMATO' && this.panelActivo() !== 'AGREGAR_FORMATO') {
+      this.editandoFormatoId.set(null);
+      this.nuevoNombreFormato.set('');
+      this.nuevoFrenteBase64.set('');
+      this.nombreArchivoFrente.set('');
+      this.errorFormularioFormato.set(null);
+    }
+    this.panelActivo.update((actual) => (actual === panel ? 'NINGUNO' : panel));
+  }
+
+  imprimirCredencial(): void {
+    if (this.maestro()?.activo === false) {
+      this.advertenciaBajaVisible.set(true);
+      return;
+    }
+    this.sincronizarOrientacionImpresion(this.orientacion());
+    window.print();
+  }
+
+  cerrarAdvertenciaBaja(): void {
+    this.advertenciaBajaVisible.set(false);
+  }
+
+  private sincronizarOrientacionImpresion(orientacion: 'VERTICAL' | 'HORIZONTAL'): void {
+    const head = this.document?.head;
+    if (!head) return;
+
+    let styleEl = this.document.getElementById(this.printStyleElementId) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = this.document.createElement('style');
+      styleEl.id = this.printStyleElementId;
+      head.appendChild(styleEl);
+    }
+
+    styleEl.textContent =
+      orientacion === 'HORIZONTAL'
+        ? '@page { size: 86mm 54mm; margin: 0; }'
+        : '@page { size: 54mm 86mm; margin: 0; }';
+  }
+
+  // ==================== MÉTODOS DE VIGENCIA DOCENTE ====================
+  aplicarAnioVigencia(valor: string): void {
+    const anio = Number(valor);
+    if (!Number.isInteger(anio) || anio < 2020 || anio > 2099) return;
+    this.anioBaseVigencia.set(anio);
+    this.vigencias.set(this.generarVigenciasPorAnio(anio));
+  }
+
+  actualizarPeriodo(
+    nivel: 'bachillerato' | 'licenciatura' | 'posgrado',
+    indice: number,
+    valor: string
+  ): void {
+    const limpio = valor.toUpperCase();
+    this.vigencias.update((actual) => {
+      const copia = [...actual[nivel]];
+      copia[indice] = limpio;
+      return { ...actual, [nivel]: copia };
+    });
+  }
+
+  private generarVigenciasPorAnio(anio: number): VigenciasDocente {
+    const sig = anio + 1;
+    return {
+      bachillerato: [`AGO ${anio} - ENE ${sig}`, `FEB ${sig} - JUL ${sig}`],
+      licenciatura: [`SEP ${anio} - DIC ${anio}`, `ENE ${sig} - ABR ${sig}`, `MAY ${sig} - AGO ${sig}`],
+      posgrado: [`SEP ${anio} - FEB ${sig}`, `MAR ${sig} - AGO ${sig}`]
+    };
+  }
+
+  // ==================== GESTIÓN DE FORMATOS ====================
+  seleccionarFormato(item: FormatoCredencial): void {
+    this.formatoActivoId.set(item.id);
+  }
+
   iniciarEdicionFormatoActivo(): void {
-    const activo = this.formatos().find(f => f.id === this.formatoActivoId());
-    if (!activo) return;
-    this.editandoFormatoId.set(activo.id);
-    this.nuevoNombreFormato.set(activo.nombre);
-    this.nuevoFrenteBase64.set(activo.frente);
-    this.nombreArchivoFrente.set(`${activo.nombre}.png`);
-    this.errorFormularioFormato.set('');
+    const actual =
+      this.formatos().find((f) => f.id === this.formatoActivoId()) ?? this.formatosFiltrados()[0];
+    if (!actual) return;
+
+    this.editandoFormatoId.set(actual.id);
+    this.nuevoNombreFormato.set(actual.nombre);
+    this.nuevoFrenteBase64.set(actual.frenteUrl);
+    this.nombreArchivoFrente.set(`${actual.nombre}.png`);
+    this.errorFormularioFormato.set(null);
     this.panelActivo.set('AGREGAR_FORMATO');
   }
 
@@ -309,28 +323,28 @@ export class CredencialMaestro implements OnInit {
   onDropArchivo(event: DragEvent): void {
     event.preventDefault();
     this.arrastrandoSobreFrente.set(false);
-    const file = event.dataTransfer?.files?.[0];
-    if (file) {
-      this.procesarArchivoImagen(file);
+    const archivo = event.dataTransfer?.files?.[0];
+    if (archivo) {
+      this.procesarArchivoImagen(archivo);
     }
   }
 
   onArchivoSeleccionado(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) {
-      this.procesarArchivoImagen(file);
+    const archivo = input.files?.[0];
+    if (archivo) {
+      this.procesarArchivoImagen(archivo);
     }
     input.value = '';
   }
 
-  private procesarArchivoImagen(file: File): void {
-    if (!file.type.startsWith('image/')) {
-      this.errorFormularioFormato.set('El archivo debe ser una imagen PNG, JPG o WEBP.');
+  private procesarArchivoImagen(archivo: File): void {
+    if (!archivo.type.startsWith('image/')) {
+      this.errorFormularioFormato.set('Selecciona un archivo de imagen válido (PNG, JPG o WEBP).');
       return;
     }
-    this.errorFormularioFormato.set('');
-    this.nombreArchivoFrente.set(file.name);
+    this.errorFormularioFormato.set(null);
+    this.nombreArchivoFrente.set(archivo.name);
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -338,7 +352,7 @@ export class CredencialMaestro implements OnInit {
         this.nuevoFrenteBase64.set(reader.result);
       }
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(archivo);
   }
 
   quitarImagen(event: Event): void {
@@ -350,282 +364,117 @@ export class CredencialMaestro implements OnInit {
 
   guardarFormato(): void {
     const nombre = this.nuevoNombreFormato().trim();
-    const frente = this.nuevoFrenteBase64();
+    const frenteUrl = this.nuevoFrenteBase64().trim();
 
     if (!nombre) {
       this.errorFormularioFormato.set('Ingresa un nombre para el diseño.');
       return;
     }
-    if (!frente) {
-      this.errorFormularioFormato.set('Selecciona o arrastra una imagen frontal.');
+    if (!frenteUrl) {
+      this.errorFormularioFormato.set('Sube la imagen de plantilla frontal.');
       return;
     }
 
     this.guardando.set(true);
-    this.errorFormularioFormato.set('');
+    this.errorFormularioFormato.set(null);
 
     const idEditando = this.editandoFormatoId();
     if (idEditando) {
-      this.formatos.update(lista =>
-        lista.map(item => (item.id === idEditando ? { ...item, nombre, frente } : item))
+      const actualizados = this.formatos().map((item) =>
+        item.id === idEditando ? { ...item, nombre, frenteUrl } : item
       );
-      if (this.formatoActivoId() === idEditando) {
-        this.fondoFrente = frente;
-      }
+      this.formatos.set(actualizados);
+      this.guardarFormatosStorage(actualizados);
+      this.formatoActivoId.set(idEditando);
     } else {
-      const nuevoFormato: FormatoCredencialMaestro = {
-        id: `custom-${Date.now()}`,
+      const nuevoId = `fmt-${Date.now()}`;
+      const nuevo: FormatoCredencial = {
+        id: nuevoId,
         nombre,
-        frente,
-        orientacion: this.orientacion()
+        orientacion: this.orientacion(),
+        frenteUrl
       };
-      this.formatos.update(lista => [...lista, nuevoFormato]);
-      this.seleccionarFormato(nuevoFormato);
+      const actualizados = [...this.formatos(), nuevo];
+      this.formatos.set(actualizados);
+      this.guardarFormatosStorage(actualizados);
+      this.formatoActivoId.set(nuevoId);
     }
 
-    this.persistirFormatos();
     this.guardando.set(false);
     this.cerrarFormularioFormato();
+    this.panelActivo.set('FORMATOS');
   }
 
   cerrarFormularioFormato(): void {
-    this.resetFormularioFormato();
-    this.panelActivo.set('NINGUNO');
-  }
-
-  private resetFormularioFormato(): void {
     this.editandoFormatoId.set(null);
     this.nuevoNombreFormato.set('');
     this.nuevoFrenteBase64.set('');
     this.nombreArchivoFrente.set('');
-    this.arrastrandoSobreFrente.set(false);
-    this.errorFormularioFormato.set('');
-  }
-
-  private cargarFormatosGuardados(): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      const raw = localStorage.getItem(this.STORAGE_KEY);
-      if (!raw) return;
-      const guardados = JSON.parse(raw) as FormatoCredencialMaestro[];
-      if (Array.isArray(guardados) && guardados.length > 0) {
-        const personalizados = guardados.filter(f => f.id.startsWith('custom-'));
-        if (personalizados.length > 0) {
-          this.formatos.update(base => [...base, ...personalizados]);
-        }
-      }
-    } catch {
-      // Ignorar errores de almacenamiento
-    }
-  }
-
-  private persistirFormatos(): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      const personalizados = this.formatos().filter(f => f.id.startsWith('custom-'));
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(personalizados));
-    } catch {
-      this.errorFormularioFormato.set('No se pudo guardar en el navegador por límite de espacio.');
-    }
-  }
-
-  imprimirCredencial(): void {
-    const persona = this.datosCredencial();
-    if (persona.activo === false) {
-      this.advertenciaBajaVisible.set(true);
-      return;
-    }
-
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-    const esHorizontal = this.orientacion() === 'HORIZONTAL';
-    const styleId = 'ives-print-page-orientation';
-    let styleTag = document.getElementById(styleId) as HTMLStyleElement | null;
-
-    if (!styleTag) {
-      styleTag = document.createElement('style');
-      styleTag.id = styleId;
-      document.head.appendChild(styleTag);
-    }
-
-    styleTag.textContent = `@page { size: ${esHorizontal ? '86mm 54mm' : '54mm 86mm'}; margin: 0; }`;
-    window.print();
-  }
-
-  cerrarAdvertenciaBaja(): void {
-    this.advertenciaBajaVisible.set(false);
+    this.errorFormularioFormato.set(null);
+    this.panelActivo.set('NINGUNO');
   }
 
   onErrorImagen(event: Event): void {
     const img = event.target as HTMLImageElement;
-    img.style.visibility = 'hidden';
+    if (img.dataset['fallbackAplicado']) return;
+    img.dataset['fallbackAplicado'] = 'true';
+    img.src =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="270" height="430" viewBox="0 0 270 430">' +
+          '<rect width="270" height="430" fill="#f8fafc"/>' +
+          '<path d="M0 0 H270 V185 Q270 200 255 200 H15 Q0 200 0 185 Z" fill="#0B2859"/>' +
+          '<text x="135" y="56" text-anchor="middle" fill="#ffffff" font-family="Arial" font-weight="900" font-size="30">IVES</text>' +
+          '<text x="135" y="84" text-anchor="middle" fill="#f59e0b" font-family="Arial" font-weight="800" font-size="14">#SOMOS Linces</text>' +
+        '</svg>'
+      );
   }
 
-  private generarCodigoBarras(texto: string): string {
-    if (typeof document === 'undefined' || !texto) return '';
+  onErrorFirma(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.dataset['fallbackAplicado']) return;
+    img.dataset['fallbackAplicado'] = 'true';
+    img.src =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="60" viewBox="0 0 180 60">' +
+          '<line x1="15" y1="52" x2="165" y2="52" stroke="#111111" stroke-width="1.5"/>' +
+        '</svg>'
+      );
+  }
 
-    const soloDigitosPares = /^\d+$/.test(texto) && texto.length % 2 === 0;
-    const valor: number[] = [];
-
-    if (soloDigitosPares) {
-      valor.push(105);
-      for (let i = 0; i < texto.length; i += 2) {
-        valor.push(parseInt(texto.substring(i, i + 2), 10));
+  private cargarFormatosIniciales(): FormatoCredencial[] {
+    try {
+      const guardado = localStorage.getItem(this.storageFormatosKey);
+      if (guardado) {
+        const parsed = JSON.parse(guardado);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } else {
-      valor.push(104);
-      for (const c of texto) {
-        const codigo = c.charCodeAt(0);
-        if (codigo < 32 || codigo > 126) return '';
-        valor.push(codigo - 32);
-      }
+    } catch {
+      // Ignorar errores de almacenamiento local
     }
 
-    let suma = valor[0];
-    for (let i = 1; i < valor.length; i++) {
-      suma += valor[i] * i;
-    }
-    valor.push(suma % 103);
-    valor.push(106);
-
-    const modulos = valor.map(v => this.PATRON_CODE128[v] ?? '').join('');
-    if (!modulos) return '';
-
-    const anchoModulo = 4;
-    const margen = 4;
-    const alto = 130;
-    const totalModulos = Array.from(modulos).reduce((acc, d) => acc + Number(d), 0);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = (totalModulos + margen * 2) * anchoModulo;
-    canvas.height = alto;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#000000';
-    let x = margen * anchoModulo;
-    for (let i = 0; i < modulos.length; i++) {
-      const ancho = Number(modulos[i]) * anchoModulo;
-      if (i % 2 === 0) {
-        ctx.fillRect(x, 0, ancho, alto);
+    return [
+      {
+        id: 'default-vertical',
+        nombre: 'Institucional Vertical',
+        orientacion: 'VERTICAL',
+        frenteUrl: '/img/11.png'
+      },
+      {
+        id: 'default-horizontal',
+        nombre: 'Institucional Horizontal',
+        orientacion: 'HORIZONTAL',
+        frenteUrl: '/img/11.png'
       }
-      x += ancho;
+    ];
+  }
+
+  private guardarFormatosStorage(lista: FormatoCredencial[]): void {
+    try {
+      localStorage.setItem(this.storageFormatosKey, JSON.stringify(lista));
+    } catch {
+      // Ignorar si excede cuota de localStorage
     }
-
-    return canvas.toDataURL('image/png');
-  }
-
-  private crearFirmaFisicaSvg(): string {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 135">
-      <g fill="none" stroke="#0f172a" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M98,118 C64,132 42,126 48,104 C56,74 114,44 166,28 C184,22 192,26 184,38 C172,56 116,84 68,104 C58,108 62,102 74,94 C106,72 134,54 148,46 C154,43 156,46 150,54 C140,68 130,86 138,98" stroke-width="2.5"/>
-        <path d="M84,82 C110,78 142,66 164,54 C172,50 176,54 172,64 L170,80 C170,83 174,80 182,74 M156,52 C164,48 172,52 168,60 C162,68 142,70 148,64 C154,58 176,56 180,58 C166,64 134,74 116,80 C138,70 186,54 212,50 C216,50 206,58 188,68" stroke-width="2.3"/>
-        <path d="M148,60 L176,53 M145,63 L178,56 M152,57 L172,52" stroke-width="3.2"/>
-      </g>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  }
-
-  private crearPlantillaOficialVertical(): string {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 516">
-      <defs>
-        <linearGradient id="bgAzul" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#032b59"/>
-          <stop offset="60%" stop-color="#0d4a8a"/>
-          <stop offset="100%" stop-color="#063163"/>
-        </linearGradient>
-      </defs>
-      <rect width="324" height="516" fill="#ffffff"/>
-      <polygon points="0,335 324,500 324,516 0,516" fill="#f1f5f9"/>
-      <polygon points="0,265 324,430 324,475 0,310" fill="#f8fafc"/>
-      <polygon points="60,220 324,355 324,400 20,245" fill="#f1f5f9" opacity="0.75"/>
-      <path d="M0,0 H324 V224 Q324,242 306,242 H18 Q0,242 0,224 Z" fill="url(#bgAzul)"/>
-      <g opacity="0.15" fill="#93c5fd">
-        <polygon points="0,115 260,60 260,215 0,228"/>
-        <rect x="24" y="125" width="36" height="72" rx="3" fill="#021d3d"/>
-        <rect x="115" y="112" width="42" height="68" rx="3" fill="#021d3d"/>
-        <rect x="188" y="98" width="46" height="72" rx="3" fill="#021d3d"/>
-      </g>
-      <g transform="translate(112, 16) scale(0.46)">
-        <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
-        <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
-        <rect x="46" y="42" width="9" height="9" fill="#ffffff"/>
-        <rect x="46" y="56" width="9" height="9" fill="#ffffff"/>
-        <rect x="34" y="35" width="9" height="9" fill="#ffffff"/>
-        <rect x="34" y="49" width="9" height="9" fill="#ffffff"/>
-        <rect x="23" y="42" width="8" height="8" fill="#ffffff"/>
-        <rect x="59" y="26" width="14" height="58" fill="#ffffff"/>
-        <polygon points="76,36 90,36 99,66 111,36 125,36 105,84 92,84" fill="#ffffff"/>
-        <polygon points="113,12 126,12 117,29 105,29" fill="#ffffff"/>
-        <path d="M123 60 C123 44 134 35 148 35 C162 35 171 44 171 59 V64 H136 C137 71 142 75 149 75 C154 75 158 73 161 70 L170 77 C165 82 157 85 148 85 C133 85 123 75 123 60 Z M136 55 H158 C157 49 153 45 148 45 C142 45 137 49 136 55 Z" fill="#ffffff"/>
-        <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
-      </g>
-      <text x="162" y="92" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="24" fill="#f59e0b" letter-spacing="1">
-        <tspan fill="#ffffff" font-size="18">#</tspan>SOMOS
-      </text>
-      <text x="162" y="111" text-anchor="middle" font-family="Georgia, cursive, serif" font-style="italic" font-weight="700" font-size="21" fill="#ffffff">
-        Linces
-      </text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  }
-
-  private crearPlantillaAlternativaVertical(): string {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 516">
-      <rect width="324" height="516" fill="#ffffff"/>
-      <polygon points="0,380 324,490 324,516 0,516" fill="#e2e8f0"/>
-      <path d="M0,0 H324 V210 Q162,240 0,210 Z" fill="#0f294a"/>
-      <path d="M0,206 Q162,236 324,206 V215 Q162,245 0,215 Z" fill="#f59e0b"/>
-      <text x="162" y="54" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-size="20" fill="#ffffff" letter-spacing="1">UNIVERSIDAD IVES</text>
-      <text x="162" y="74" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="10" fill="#cbd5e1" letter-spacing="2">CREDENCIAL DOCENTE</text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  }
-
-  private crearPlantillaOficialHorizontal(): string {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 516 324">
-      <defs>
-        <linearGradient id="bgAzulH" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#032b59"/>
-          <stop offset="100%" stop-color="#0d4a8a"/>
-        </linearGradient>
-      </defs>
-      <rect width="516" height="324" fill="#ffffff"/>
-      <polygon points="160,324 516,180 516,324" fill="#f1f5f9"/>
-      <path d="M0,0 H516 V94 Q516,106 504,106 H12 Q0,106 0,94 Z" fill="url(#bgAzulH)"/>
-      <g transform="translate(22, 22) scale(0.48)">
-        <path d="M98 16 H22 V66 C22 93 43 108 66 108 C76 108 85 105 92 100" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
-        <rect x="46" y="28" width="9" height="9" fill="#ffffff"/>
-        <rect x="46" y="42" width="9" height="9" fill="#ffffff"/>
-        <rect x="46" y="56" width="9" height="9" fill="#ffffff"/>
-        <rect x="34" y="35" width="9" height="9" fill="#ffffff"/>
-        <rect x="34" y="49" width="9" height="9" fill="#ffffff"/>
-        <rect x="23" y="42" width="8" height="8" fill="#ffffff"/>
-        <rect x="59" y="26" width="14" height="58" fill="#ffffff"/>
-        <polygon points="76,36 90,36 99,66 111,36 125,36 105,84 92,84" fill="#ffffff"/>
-        <polygon points="113,12 126,12 117,29 105,29" fill="#ffffff"/>
-        <path d="M123 60 C123 44 134 35 148 35 C162 35 171 44 171 59 V64 H136 C137 71 142 75 149 75 C154 75 158 73 161 70 L170 77 C165 82 157 85 148 85 C133 85 123 75 123 60 Z M136 55 H158 C157 49 153 45 148 45 C142 45 137 49 136 55 Z" fill="#ffffff"/>
-        <path d="M173 74 L182 66 C186 71 192 74 198 74 C203 74 206 72 206 69 C206 66 203 65 195 63 C182 60 175 56 175 47 C175 38 183 32 195 32 C204 32 211 35 216 40 L208 48 C204 44 199 42 194 42 C190 42 187 44 187 46 C187 49 190 50 198 52 C211 55 218 59 218 68 C218 78 210 85 197 85 C187 85 178 81 173 74 Z" fill="#ffffff"/>
-      </g>
-      <text x="485" y="54" text-anchor="end" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="24" fill="#f59e0b">
-        <tspan fill="#ffffff" font-size="18">#</tspan>SOMOS <tspan font-family="Georgia, serif" fill="#ffffff" font-size="22">Linces</tspan>
-      </text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  }
-
-  private crearPlantillaAlternativaHorizontal(): string {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 516 324">
-      <rect width="516" height="324" fill="#ffffff"/>
-      <rect width="516" height="86" fill="#0b3866"/>
-      <rect y="86" width="516" height="5" fill="#f59e0b"/>
-      <text x="258" y="46" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-size="18" fill="#ffffff" letter-spacing="1">UNIVERSIDAD IVES</text>
-      <text x="258" y="66" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="10" fill="#cbd5e1" letter-spacing="2">CREDENCIAL DOCENTE</text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 }

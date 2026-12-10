@@ -1460,7 +1460,11 @@
     margin: 0 auto !important;
     border: none !important;
     border-radius: 0 !important;
-    zoom: 0.765;
+    zoom: 0.761;
+  }
+
+  .credencial-card:not(.card-horizontal) .capa-datos-reverso {
+    translate: 0 0 !important;
   }
 
   .credencial-card .capa-datos-reverso,
@@ -1502,11 +1506,6 @@
     margin: 0 auto !important;
     border: none !important;
     border-radius: 0 !important;
-    zoom: 0.765;
-  }
-
-  /* Mueve únicamente los datos del reverso hacia la derecha */
-  .credencial-card:not(.card-horizontal) .capa-datos-reverso {
-    translate: 12px 0 !important;
+    zoom: 0.761;
   }
 }
