@@ -41,7 +41,6 @@
               <div class="contenedor-foto foto-vacia" aria-label="Espacio para fotografía"></div>
 
               <div class="bloque-textos-frente">
-                <div class="etiqueta-rol">PERSONAL</div>
                 <div class="nombre-personal">{{ persona.nombre }}</div>
                 <div class="puesto-personal">{{ persona.puesto }}</div>
                 @if (persona.departamento) {
@@ -61,11 +60,20 @@
           <div class="cred-header no-print">Reverso</div>
 
           <div class="lienzo-credencial">
+            @if (orientacion() === 'VERTICAL') {
+              <img
+                [src]="fondoReverso"
+                class="img-fondo-plantilla img-fondo-reverso"
+                alt="Plantilla reverso con logo IVES y firma"
+                draggable="false"
+                (error)="onErrorReverso($event)">
+            }
+
             <div class="capa-datos-reverso reverso-personal">
 
               @if (orientacion() === 'HORIZONTAL') {
                 <div class="cabecera-horizontal-reverso">
-                  <span class="sub-ives-horizontal">Instituto Veracruzano de Educación Superior</span>
+                  <span class="logo-ives-reverso-txt">IVES</span>
                 </div>
               }
 
@@ -78,12 +86,14 @@
                 </p>
 
                 <div class="bloque-firma">
-                  <img
-                    [src]="firmaAutoridad"
-                    class="img-firma-autoridad"
-                    alt="Firma de Dr. Andoni Luna Gómez"
-                    draggable="false"
-                    (error)="onErrorFirma($event)">
+                  @if (orientacion() === 'HORIZONTAL') {
+                    <img
+                      [src]="firmaAutoridad"
+                      class="img-firma-autoridad"
+                      alt="Firma de Dr. Andoni Luna Gómez"
+                      draggable="false"
+                      (error)="onErrorFirma($event)">
+                  }
                   <div class="autoridad-nombre">Dr. Andoni Luna Gómez</div>
                   <div class="autoridad-cargo">
                     Vicerrector de Administración y Finanzas

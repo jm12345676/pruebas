@@ -36,16 +36,66 @@ export class BitacoraComponent implements OnInit {
 
     this.bitacoraService.getAll().subscribe({
       next: registros => {
-        this.registros.set([...registros, ...registrosPersonal]);
+        const combinados = [...registros, ...registrosPersonal];
+        this.registros.set(this.ordenarPorMasReciente(combinados));
         if (errorPersonal) this.error.set(errorPersonal);
       },
       error: () => {
-        this.registros.set(registrosPersonal);
+        this.registros.set(this.ordenarPorMasReciente(registrosPersonal));
         this.error.set(errorPersonal
           ? `${errorPersonal} No se pudo cargar la bitácora de alumnos.`
           : 'No se pudo cargar la bitácora.');
       }
     });
+  }
+
+  private ordenarPorMasReciente(lista: Bitacora[]): Bitacora[] {
+    return [...lista].sort((a, b) => {
+      const diffFecha = this.obtenerTimestamp(b.fecha) - this.obtenerTimestamp(a.fecha);
+      if (diffFecha !== 0) return diffFecha;
+
+      // Desempate si dos registros tienen exactamente la misma fecha/hora:
+      if (a.id_consulta >= 0 && b.id_consulta >= 0) {
+        return b.id_consulta - a.id_consulta; // Mayor ID = más reciente
+      }
+      if (a.id_consulta < 0 && b.id_consulta < 0) {
+        return a.id_consulta - b.id_consulta; // ID más negativo (-Date.now() o secuencial) = más reciente
+      }
+      return 0;
+    });
+  }
+
+  private obtenerTimestamp(fecha: unknown): number {
+    if (!fecha) return 0;
+    if (fecha instanceof Date) return fecha.getTime();
+
+    const texto = String(fecha).trim();
+
+    // Soporta formato DD/MM/YYYY con hora opcional (ej. "10/12/2026" o "10/12/2026, 09:50:00")
+    const matchLatam = texto.match(
+      /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?)?$/i
+    );
+    if (matchLatam) {
+      const dia = Number(matchLatam[1]);
+      const mes = Number(matchLatam[2]) - 1;
+      const anio = Number(matchLatam[3]);
+      let horas = Number(matchLatam[4] ?? 0);
+      const minutos = Number(matchLatam[5] ?? 0);
+      const segundos = Number(matchLatam[6] ?? 0);
+      const periodo = matchLatam[7]?.toLowerCase().replace(/[\s.]/g, '');
+
+      if (periodo === 'pm' && horas < 12) horas += 12;
+      if (periodo === 'am' && horas === 12) horas = 0;
+
+      return new Date(anio, mes, dia, horas, minutos, segundos).getTime();
+    }
+
+    // Soporta formato ISO o SQL (ej. "2026-12-10T09:50:00" o "2026-12-10 09:50:00")
+    const normalizado = texto.includes(' ') && !texto.includes('T')
+      ? texto.replace(' ', 'T')
+      : texto;
+    const timestamp = Date.parse(normalizado);
+    return Number.isNaN(timestamp) ? 0 : timestamp;
   }
 
   borrarRegistro(id: number): void {

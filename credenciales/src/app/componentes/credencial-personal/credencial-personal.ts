@@ -1,4 +1,5 @@
-﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { DOCUMENT } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Personal } from '../../models/personal.model';
 import { PersonalService } from '../../services/personal.service';
@@ -17,11 +18,13 @@ interface FormatoCredencial {
   templateUrl: './credencial-personal.html',
   styleUrl: './credencial-personal.css'
 })
-export class CredencialPersonal implements OnInit {
+export class CredencialPersonal implements OnInit, OnDestroy {
   private readonly personalService = inject(PersonalService);
   private readonly route = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
 
   private readonly storageFormatosKey = 'ives_formatos_credencial_personal_v2';
+  private readonly printStyleElementId = 'ives-print-orientacion-personal';
 
   readonly cargando = signal<boolean>(false);
   readonly error = signal<string | null>(null);
@@ -33,6 +36,7 @@ export class CredencialPersonal implements OnInit {
   readonly panelActivo = signal<'NINGUNO' | 'VIGENCIA' | 'FORMATOS' | 'AGREGAR_FORMATO'>('NINGUNO');
   readonly advertenciaBajaVisible = signal<boolean>(false);
 
+  readonly fondoReverso = '/img/Group 2030.png';
   readonly firmaAutoridad = '/img/firma.png';
 
   readonly rutaRegreso = computed<string>(() => {
@@ -107,12 +111,19 @@ export class CredencialPersonal implements OnInit {
   });
 
   ngOnInit(): void {
+    this.sincronizarOrientacionImpresion(this.orientacion());
+
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) {
       this.error.set('No se proporcionó un identificador de personal válido.');
       return;
     }
     this.cargarPersonal(id);
+  }
+
+  ngOnDestroy(): void {
+    const styleEl = this.document.getElementById(this.printStyleElementId);
+    styleEl?.remove();
   }
 
   private cargarPersonal(id: number): void {
@@ -134,6 +145,8 @@ export class CredencialPersonal implements OnInit {
   // ==================== CONTROLES DE CREDENCIAL ====================
   cambiarOrientacion(nueva: 'VERTICAL' | 'HORIZONTAL'): void {
     this.orientacion.set(nueva);
+    this.sincronizarOrientacionImpresion(nueva);
+
     const disponible = this.formatosFiltrados()[0];
     if (disponible) {
       this.formatoActivoId.set(disponible.id);
@@ -163,11 +176,29 @@ export class CredencialPersonal implements OnInit {
       this.advertenciaBajaVisible.set(true);
       return;
     }
+    this.sincronizarOrientacionImpresion(this.orientacion());
     window.print();
   }
 
   cerrarAdvertenciaBaja(): void {
     this.advertenciaBajaVisible.set(false);
+  }
+
+  private sincronizarOrientacionImpresion(orientacion: 'VERTICAL' | 'HORIZONTAL'): void {
+    const head = this.document?.head;
+    if (!head) return;
+
+    let styleEl = this.document.getElementById(this.printStyleElementId) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = this.document.createElement('style');
+      styleEl.id = this.printStyleElementId;
+      head.appendChild(styleEl);
+    }
+
+    styleEl.textContent =
+      orientacion === 'HORIZONTAL'
+        ? '@page { size: 86mm 54mm; margin: 0; }'
+        : '@page { size: 54mm 86mm; margin: 0; }';
   }
 
   // ==================== MÉTODOS DE VIGENCIA ====================
@@ -328,6 +359,17 @@ export class CredencialPersonal implements OnInit {
       );
   }
 
+  onErrorReverso(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.dataset['fallbackAplicado']) return;
+    img.dataset['fallbackAplicado'] = 'true';
+    img.src =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="267" height="412"><rect width="267" height="412" fill="#ffffff"/></svg>'
+      );
+  }
+
   onErrorFirma(event: Event): void {
     const img = event.target as HTMLImageElement;
     if (img.dataset['fallbackAplicado']) return;
@@ -357,7 +399,7 @@ export class CredencialPersonal implements OnInit {
         id: 'default-vertical',
         nombre: 'Institucional Vertical',
         orientacion: 'VERTICAL',
-        frenteUrl: '/img/11.png' // Ajusta este nombre si tu plantilla frontal en public/img/ tiene otro número
+        frenteUrl: '/img/11.png'
       },
       {
         id: 'default-horizontal',
