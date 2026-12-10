@@ -328,9 +328,9 @@
 }
 
 .img-firma-autoridad {
-  height: 82px;
+  height: 185px;
   width: 100%;
-  max-width: 185px;
+  max-width: 200px;
   object-fit: contain;
 }
 
@@ -435,80 +435,30 @@
 /* ==================== REVERSO VERTICAL EN MODO QR ==================== */
 .credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr,
 .credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) {
-  display: grid !important;
-  grid-template-columns: 82px minmax(0, 1fr) !important;
-  grid-template-rows: 1.05fr 1.25fr auto !important;
-  column-gap: 6px !important;
-  row-gap: 6px !important;
+  gap: 8px;
 }
 
-.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr .zona-superior-reverso,
 .credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr .zona-inferior-reverso,
-.credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) .zona-superior-reverso,
 .credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) .zona-inferior-reverso {
-  display: contents !important;
-}
-
-.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr .tabla-vigencia-niveles,
-.credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) .tabla-vigencia-niveles {
-  grid-column: 1 !important;
-  grid-row: 1 / 3 !important;
-  height: 100% !important;
-}
-
-.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr .columna-acreditacion-firma,
-.credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) .columna-acreditacion-firma {
-  grid-column: 2 !important;
-  grid-row: 1 !important;
-  height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 0 2px !important;
-}
-
-.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr .bloque-firma,
-.credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) .bloque-firma {
-  margin: auto 0 !important;
-  padding-bottom: 0 !important;
-}
-
-.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr .img-firma-autoridad,
-.credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) .img-firma-autoridad {
-  height: 62px !important;
+  gap: 6px;
+  padding-top: 2px;
 }
 
 .credencial-card:not(.card-horizontal) .contenedor-codigo-barras.modo-qr {
-  grid-column: 2 !important;
-  grid-row: 2 !important;
-  width: 100% !important;
-  height: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 2px 0 !important;
-  margin: 0 auto !important;
+  width: 92px;
+  height: 92px;
+  justify-content: center;
+  margin: 0 auto;
 }
 
 .credencial-card:not(.card-horizontal) .img-qr-credencial {
-  width: 124px !important;
-  height: 124px !important;
-  max-width: 124px !important;
-  max-height: 124px !important;
-  object-fit: contain !important;
-  display: block !important;
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
 }
 
-.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr .info-emergencia,
-.credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) .info-emergencia {
-  grid-column: 1 / -1 !important;
-  grid-row: 3 !important;
-  text-align: center !important;
-  padding-top: 2px !important;
-}
-
-/* ==================== REVERSO HORIZONTAL ==================== */
 /* ==================== REVERSO HORIZONTAL ==================== */
 .credencial-card.card-horizontal .capa-datos-reverso,
 .credencial-card.card-horizontal .capa-datos-reverso.reverso-qr,
@@ -575,13 +525,15 @@
 }
 
 .credencial-card.card-horizontal .img-firma-autoridad {
-  height: 54px !important;
-  max-width: 195px !important;
-  transform: scale(1.14);
+  width: auto !important;
+  height: 78px !important;
+  max-width: 245px !important;
+  object-fit: contain !important;
+  transform: scale(1.18);
+  transform-origin: center center;
 }
-
 .credencial-card.card-horizontal .autoridad-nombre {
-  margin-top: -3px !important;
+  margin-top: 2px !important;
   font-size: 0.82rem !important;
   font-weight: 800 !important;
   line-height: 1.12 !important;
@@ -634,18 +586,18 @@
   grid-row: 2 !important;
   align-self: center !important;
   justify-self: center !important;
-  width: 72px !important;
-  height: 72px !important;
-  max-height: 72px !important;
+  width: 82px !important;
+  height: 82px !important;
+  max-height: 82px !important;
   margin: 0 auto !important;
   padding: 0 !important;
 }
 
 .credencial-card.card-horizontal .img-qr-credencial {
-  width: 72px !important;
-  height: 72px !important;
-  max-width: 72px !important;
-  max-height: 72px !important;
+  width: 82px !important;
+  height: 82px !important;
+  max-width: 82px !important;
+  max-height: 82px !important;
   object-fit: contain !important;
 }
 

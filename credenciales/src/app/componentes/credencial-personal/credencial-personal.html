@@ -80,9 +80,8 @@
               <!-- COLUMNA IZQUIERDA (HORIZONTAL) / BLOQUE SUPERIOR (VERTICAL) -->
               <div class="columna-izq-reverso">
                 <p class="texto-acreditacion">
-                  Esta credencial lo acredita como<br>
-                  <strong>{{ persona.puesto }}</strong> del<br>
-                  Bachillerato y la Universidad IVES
+                  ESTA CREDENCIAL ACREDITA AL TITULAR<br>
+                  COMO PERSONAL AUTORIZADO DE LA UNIVERSIDAD IVES<br>
                 </p>
 
                 <div class="bloque-firma">
@@ -105,21 +104,23 @@
               <div class="columna-der-reverso">
                 <div class="contenedor-codigo-barras">
                   @if (tipoCodigo() === 'BARRAS') {
-                    <img
-                      [src]="codigoBarras()"
-                      class="img-codigo-barras"
-                      alt="Código de barras {{ codigoCompuesto() }}"
-                      draggable="false"
-                      (error)="onErrorImagen($event)">
+                    @if (codigoBarras()) {
+                      <img
+                        [src]="codigoBarras()"
+                        class="img-codigo-barras"
+                        alt="Código de barras {{ codigoCompuesto() }}"
+                        draggable="false">
+                    }
                     <span class="codigo-num">{{ codigoCompuesto() }}</span>
                   } @else {
-                    <img
-                      [src]="qrDataUrl()"
-                      crossorigin="anonymous"
-                      class="img-qr-credencial"
-                      alt="Código QR {{ codigoCompuesto() }}"
-                      draggable="false"
-                      (error)="onErrorImagen($event)">
+                    @if (qrDataUrl()) {
+                      <img
+                        [src]="qrDataUrl()"
+                        crossorigin="anonymous"
+                        class="img-qr-credencial"
+                        alt="Código QR {{ codigoCompuesto() }}"
+                        draggable="false">
+                    }
                   }
                 </div>
 

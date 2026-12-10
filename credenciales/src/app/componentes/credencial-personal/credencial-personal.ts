@@ -106,8 +106,7 @@ export class CredencialPersonal implements OnInit, OnDestroy {
   });
 
   readonly codigoBarras = computed<string>(() => {
-    const text = encodeURIComponent(this.codigoCompuesto());
-    return `https://bwipjs-api.metafloor.com/?bcid=code128&text=${text}&scale=2&height=12&includetext=false`;
+    return this.generarCode128DataUrl(this.codigoCompuesto());
   });
 
   ngOnInit(): void {
@@ -140,6 +139,65 @@ export class CredencialPersonal implements OnInit, OnDestroy {
         this.cargando.set(false);
       }
     });
+  }
+
+  private generarCode128DataUrl(texto: string): string {
+    const limpio = (texto || 'PER-2026-000').trim();
+    const patrones: string[] = [
+      '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+      '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+      '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+      '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+      '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+      '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+      '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+      '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+      '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+      '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+      '114131','311141','411131','211412','211214','211232','2331112'
+    ];
+
+    const codigos: number[] = [104];
+    let checksum = 104;
+
+    for (let i = 0; i < limpio.length; i++) {
+      const code = limpio.charCodeAt(i);
+      const val = code >= 32 && code <= 126 ? code - 32 : 0;
+      codigos.push(val);
+      checksum += val * (i + 1);
+    }
+
+    codigos.push(checksum % 103);
+    codigos.push(106);
+
+    const secuencia = codigos.map((c) => patrones[c]).join('');
+    const modulos = secuencia.split('').reduce((acc, n) => acc + Number(n), 0);
+
+    const escala = 2;
+    const quietZone = 10;
+    const alto = 64;
+
+    const canvas = this.document.createElement('canvas');
+    canvas.width = (modulos + quietZone * 2) * escala;
+    canvas.height = alto;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#000000';
+    let x = quietZone * escala;
+    for (let i = 0; i < secuencia.length; i++) {
+      const ancho = Number(secuencia[i]) * escala;
+      if (i % 2 === 0) {
+        ctx.fillRect(x, 0, ancho, alto);
+      }
+      x += ancho;
+    }
+
+    return canvas.toDataURL('image/png');
   }
 
   // ==================== CONTROLES DE CREDENCIAL ====================

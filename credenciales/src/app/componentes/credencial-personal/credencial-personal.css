@@ -277,7 +277,7 @@
 .nombre-personal {
   width: 100%;
   font-size: 11.8px;
-  line-height: 0;
+  line-height: 1;
   text-transform: uppercase;
   overflow-wrap: break-word;
 }
@@ -436,7 +436,7 @@
 }
 
 /* ==========================================
-   REVERSO VERTICAL (GROUP 2030 ORIGINAL)
+   REVERSO VERTICAL (CÓDIGO DE BARRAS POR DEFECTO)
    ========================================== */
 .capa-datos-reverso.reverso-personal {
   display: grid;
@@ -461,7 +461,7 @@
   align-self: start;
   color: #000000;
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 750;
   line-height: 1.16;
 }
 
@@ -476,29 +476,36 @@
 }
 
 .img-firma-autoridad {
-  width: 185px;
-  height: 74px;
-  margin-bottom: 2px;
+  position: static;
+  width: 200px;
+  height: 185px;
+  margin: 0 0 2px;
   object-fit: contain;
   mix-blend-mode: multiply;
   filter: grayscale(100%) contrast(1.35);
+  transform: none;
   pointer-events: none;
   user-select: none;
 }
 
 .autoridad-nombre {
+  position: static;
+  margin: 0;
   color: #000000;
   font-size: 11.2px;
   font-weight: 800;
   line-height: 1.08;
+  transform: none;
 }
 
 .autoridad-cargo {
-  margin-top: 1px;
+  position: static;
+  margin: 1px 0 0;
   color: #111111;
   font-size: 8.7px;
   font-weight: 600;
   line-height: 1.06;
+  transform: none;
 }
 
 .contenedor-codigo-barras {
@@ -532,8 +539,8 @@
 }
 
 .img-qr-credencial {
-  width: 60px;
-  height: 60px;
+  width: 78px;
+  height: 78px;
   margin: 0;
   display: block;
   object-fit: contain;
@@ -582,7 +589,31 @@
 }
 
 /* ==========================================
-   REVERSO HORIZONTAL (SIN LÍNEAS Y FIRMA GRANDE)
+   AJUSTE SOLO CUANDO ESTÁ ACTIVO EL QR EN VERTICAL
+   ========================================== */
+.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-personal:has(.img-qr-credencial) {
+  grid-template-rows: 10px 1fr 80px 44px 18px;
+  padding-top: 64px;
+}
+
+.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-personal:has(.img-qr-credencial) .bloque-firma {
+  align-self: end;
+  margin: 0;
+  padding-bottom: 4px;
+}
+
+.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-personal:has(.img-qr-credencial) .contenedor-codigo-barras {
+  height: 84px;
+  margin: 0;
+}
+
+.credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-personal:has(.img-qr-credencial) .img-qr-credencial {
+  width: 74px;
+  height: 74px;
+}
+
+/* ==========================================
+   REVERSO HORIZONTAL
    ========================================== */
 .card-horizontal .capa-datos-reverso.reverso-personal {
   display: grid;
@@ -677,7 +708,7 @@
   width: 215px !important;
   max-width: none !important;
   height: 96px !important;
-  margin-bottom: 2px;
+  margin: 0 0 2px;
   object-fit: contain;
   filter: grayscale(100%) contrast(1.35);
 }
@@ -709,8 +740,8 @@
 }
 
 .card-horizontal .img-qr-credencial {
-  width: 96px !important;
-  height: 96px !important;
+  width: 116px !important;
+  height: 116px !important;
   margin: 0 auto;
   display: block;
 }
@@ -1396,7 +1427,7 @@
     position: relative !important;
     align-items: center !important;
     justify-content: center !important;
-     width: 54mm !important;
+    width: 54mm !important;
     height: 85.8mm !important;
     margin: 0 auto !important;
     padding: 0 !important;
