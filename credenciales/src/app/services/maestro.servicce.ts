@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CreateMaestro, Maestro } from '../models/maestro.models';
+import { CreateMaestro, Maestro } from '../models/maestro.model';
 
 @Injectable({
   providedIn: 'root'
@@ -33,13 +33,13 @@ export class MaestroService {
     const payload: Maestro = { ...cambios, id_maestro: id };
     return this.http.put<Maestro | null>(`${this.apiUrl}/${id}`, payload).pipe(
       map(respuesta => respuesta ?? payload),
-      catchError(err => this.manejarError(err, 'No se pudo actualizar el registro del maestro.'))
+      catchError(err => this.manejarError(err, 'No se pudo actualizar el registro.'))
     );
   }
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
-      catchError(err => this.manejarError(err, 'No se pudo eliminar el registro del maestro.'))
+      catchError(err => this.manejarError(err, 'No se pudo eliminar el registro.'))
     );
   }
 

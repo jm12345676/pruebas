@@ -1,1 +1,89 @@
-<app-lista-personal [modoVista]="'maestros'" />
+<main class="pagina">
+  <header class="encabezado">
+    <div class="titulos">
+      <h1>Maestros</h1>
+      <p>Gestión de maestros</p>
+    </div>
+
+    <label class="buscador">
+      <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+      </svg>
+      <input
+        type="search"
+        [(ngModel)]="filtroTexto"
+        placeholder="Buscar por nombre, clave, núm. empleado o puesto"
+        aria-label="Buscar maestros por nombre, clave, número de empleado o puesto">
+    </label>
+
+    <div class="acciones-header">
+      <a class="btn-oscuro btn-animado" routerLink="/bitacora">
+        <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+          <rect x="5" y="4" width="14" height="17" rx="2"/>
+          <line x1="9" y1="9" x2="15" y2="9"/>
+          <polyline points="9,15 11,17 15,13"/>
+        </svg>
+        Ver bitácora
+      </a>
+
+      <app-menu-modulos />
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="mensaje-error" role="alert">{{ error() }}</p>
+  }
+
+  <p class="contador" role="status" aria-live="polite">
+    {{ filaFiltrada.length }} {{ filaFiltrada.length === 1 ? 'resultado' : 'resultados' }}
+  </p>
+
+  <section class="tabla-simple vidrio" aria-label="Lista de maestros">
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th class="col-clave">Clave</th>
+          <th class="col-numero">Núm. empleado</th>
+          <th class="col-nombre">Nombre</th>
+          <th class="col-acciones">Imprimir</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (maestro of filaFiltrada; track maestro.id_maestro) {
+          <tr>
+            <td>{{ maestro.clave }}</td>
+            <td>{{ maestro.num_empleado }}</td>
+            <td>{{ maestro.nombre }}</td>
+            <td>
+              <div class="botones-fila">
+                <button
+                  type="button"
+                  class="btn-icono"
+                  title="Ver credencial"
+                  [attr.aria-label]="'Ver credencial de ' + maestro.nombre"
+                  (click)="verCredencial(maestro)">
+                  <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="vacio">
+              @if (cargando()) {
+                Cargando maestros...
+              } @else if (maestrosLista().length === 0) {
+                Aún no hay registros de maestros.
+              } @else {
+                No hay maestros que coincidan con la búsqueda.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+</main>

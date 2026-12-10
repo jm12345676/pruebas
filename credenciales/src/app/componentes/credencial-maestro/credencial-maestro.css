@@ -1083,3 +1083,77 @@
     zoom: 0.674;
   }
 }
+
+/* ==================== AJUSTE FIRMA Y REVERSO HORIZONTAL ==================== */
+.img-firma-autoridad {
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.credencial-card.card-horizontal .columna-acreditacion-firma {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  overflow: visible;
+}
+
+.credencial-card.card-horizontal .texto-acreditacion {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 8px;
+  line-height: 1.15;
+  max-height: none;
+  overflow: visible;
+}
+
+.credencial-card.card-horizontal .texto-acreditacion br {
+  display: none;
+}
+
+.credencial-card.card-horizontal .bloque-firma {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.credencial-card.card-horizontal .img-firma-autoridad {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: 100px;          /* ← ALTO de la firma (súbelo o bájalo aquí) */
+  max-width: 200px;      /* ← ANCHO máximo de la firma */
+  margin: 10px 0 10px;   /* ← MÁRGENES: [arriba] [izquierda/derecha] [abajo] */
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.credencial-card.card-horizontal .autoridad-nombre {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 8.8px;
+  line-height: 1.12;
+  overflow: visible;
+}
+
+.credencial-card.card-horizontal .autoridad-cargo {
+  position: relative;
+  z-index: 2;
+  margin: 1px 0 0;
+  font-size: 7.6px;
+  line-height: 1.12;
+  overflow: visible;
+}
+
+.credencial-card.card-horizontal .img-codigo-barras {
+  height: 25px;
+}
+
+.credencial-card.card-horizontal .info-emergencia {
+  line-height: 1.14;
+}

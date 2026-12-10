@@ -1,21 +1,21 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Observable, of } from 'rxjs';
-import { Personal } from '../../models/personal.model';
-import { PersonalService } from '../../services/personal.service';
+import { Maestro } from '../../models/maestro.model';
+import { MaestroService } from '../../services/maestro.servicce';
 import { CredencialMaestro } from './credencial-maestro';
 
 describe('CredencialMaestro', () => {
   let component: CredencialMaestro;
   let fixture: ComponentFixture<CredencialMaestro>;
 
-  const maestroMock: Personal = {
-    id_personal: 1,
+  const maestroMock: Maestro = {
+    id_maestro: 1,
     clave: 'MECA-PF0324',
     num_empleado: 'PF0324',
     nombre: 'MENDOZA CASTILLO ALEJANDRA',
     cedula_fiscal: 'MECA850101ABC',
-    tipo_personal: 'Maestro',
     puesto: 'Prestador de Servicios Profesionales Docentes',
     especialidad: 'Docencia',
     departamento: 'Académico',
@@ -26,14 +26,14 @@ describe('CredencialMaestro', () => {
     activo: true
   };
 
-  let personalServiceMock: { getById: (id: number) => Observable<Personal> };
+  let maestroServiceMock: { getById: (id: number) => Observable<Maestro> };
 
   beforeEach(async () => {
     if (typeof localStorage !== 'undefined') {
       localStorage.clear();
     }
 
-    personalServiceMock = {
+    maestroServiceMock = {
       getById: () => of({ ...maestroMock })
     };
 
@@ -41,6 +41,7 @@ describe('CredencialMaestro', () => {
       imports: [CredencialMaestro],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -51,8 +52,8 @@ describe('CredencialMaestro', () => {
           }
         },
         {
-          provide: PersonalService,
-          useValue: personalServiceMock
+          provide: MaestroService,
+          useValue: maestroServiceMock
         }
       ]
     }).compileComponents();

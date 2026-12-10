@@ -1,1 +1,251 @@
-:host { display: block; }
+/* ---------- Página ---------- */
+.pagina {
+  min-height: 100vh;
+  padding: 30px 36px 40px;
+  background: #fff;
+  font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+  color: #475569;
+  box-sizing: border-box;
+}
+
+/* ---------- Íconos SVG ---------- */
+.icono {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* ---------- Encabezado ---------- */
+.btn-animado {
+  transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+}
+
+.btn-animado:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);
+}
+
+.btn-animado:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.titulos h1 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.1;
+}
+
+.titulos p {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  color: #64748b;
+}
+
+.buscador {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  color: #334155;
+}
+
+.buscador input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.acciones-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.btn-oscuro {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  background: #0f172a;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-oscuro:hover {
+  background: #1e293b;
+}
+
+.mensaje-error {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.contador {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* ---------- Tabla compartida ---------- */
+.tabla-simple,
+.tabla-simple.vidrio {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+  padding: 0;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: #334155;
+  font-family: inherit;
+  font-size: .9rem;
+}
+
+.tabla thead tr {
+  background: #f1f5f9;
+}
+
+.tabla th {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.col-clave    { width: 18%; }
+.col-numero   { width: 22%; }
+.col-nombre   { width: 48%; }
+.col-acciones { width: 12%; }
+
+.tabla td {
+  padding: 14px 16px;
+  color: #334155;
+  font-size: .88rem;
+  vertical-align: middle;
+  border-top: 1px solid #f1f5f9;
+}
+
+.tabla tbody tr:first-child td {
+  border-top: 0;
+}
+
+.tabla tbody tr:hover {
+  background: #f8fafc;
+}
+
+.vacio {
+  text-align: center;
+  color: #94a3b8;
+}
+
+/* ---------- Botones de acción por fila ---------- */
+.botones-fila {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-icono:hover {
+  background: #f1f5f9;
+}
+
+.btn-icono .icono {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 760px) {
+  .pagina {
+    padding: 20px 16px 32px;
+  }
+
+  .titulos {
+    flex: 1 1 100%;
+  }
+
+  .buscador {
+    flex: 1 1 100%;
+  }
+
+  .acciones-header {
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .tabla-simple.vidrio {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .tabla {
+    min-width: 640px;
+  }
+}

@@ -1,81 +1,67 @@
-<main class="pagina-personal">
-  <header class="barra-superior">
-    <div class="titulo-bloque">
-      <h1>{{ esModoMaestros() ? 'Maestros' : 'Personal' }}</h1>
-      <p>{{ esModoMaestros() ? 'Gestión de maestros' : 'Gestión de personal' }}</p>
+<main class="pagina">
+  <header class="encabezado">
+    <div class="titulos">
+      <h1>Personal</h1>
+      <p>Gestión de personal</p>
     </div>
 
     <label class="buscador">
       <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
         <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
       </svg>
-      <input type="search" [(ngModel)]="filtroTexto" placeholder="Buscar por nombre, clave, núm. empleado o puesto" aria-label="Buscar personal por nombre, clave, número de empleado o puesto">
+      <input
+        type="search"
+        [(ngModel)]="filtroTexto"
+        placeholder="Buscar por nombre, clave, núm. empleado o puesto"
+        aria-label="Buscar personal por nombre, clave, número de empleado o puesto">
     </label>
 
-    <a class="btn-oscuro btn-animado btn-bitacora" routerLink="/bitacora">
-      <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
-        <rect x="5" y="4" width="14" height="17" rx="2"/>
-        <line x1="9" y1="9" x2="15" y2="9"/>
-        <polyline points="9,15 11,17 15,13"/>
-      </svg>
-      Ver bitácora
-    </a>
+    <div class="acciones-header">
+      <a class="btn-oscuro btn-animado" routerLink="/bitacora">
+        <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
+          <rect x="5" y="4" width="14" height="17" rx="2"/>
+          <line x1="9" y1="9" x2="15" y2="9"/>
+          <polyline points="9,15 11,17 15,13"/>
+        </svg>
+        Ver bitácora
+      </a>
 
-    <app-menu-modulos />
+      <app-menu-modulos />
+    </div>
   </header>
 
   @if (error()) {
-    <p class="mensaje error" role="alert">{{ error() }}</p>
+    <p class="mensaje-error" role="alert">{{ error() }}</p>
   }
 
   <p class="contador" role="status" aria-live="polite">
     {{ filaFiltrada.length }} {{ filaFiltrada.length === 1 ? 'resultado' : 'resultados' }}
   </p>
 
-  <section
-    class="tabla-simple vidrio"
-    [class.tabla-maestros-contenedor]="esModoMaestros()"
-    [attr.aria-label]="esModoMaestros() ? 'Lista de maestros' : 'Lista del personal'">
-    <table class="tabla" [class.tabla-maestros]="esModoMaestros()">
+  <section class="tabla-simple vidrio" aria-label="Lista del personal">
+    <table class="tabla">
       <thead>
         <tr>
-          @if (esModoMaestros()) {
-            <th class="maestro-clave">Clave</th>
-            <th class="maestro-numero">Núm. empleado</th>
-            <th class="maestro-nombre">Nombre</th>
-            <th class="maestro-acciones">Imprimir</th>
-          } @else {
-            <th class="col-clave">Clave</th>
-            <th class="col-nombre">Nombre</th>
-            <th class="col-puesto">Puesto</th>
-            <th class="col-acciones">Imprimir</th>
-          }
+          <th class="col-clave">Clave</th>
+          <th class="col-nombre">Nombre</th>
+          <th class="col-puesto">Puesto</th>
+          <th class="col-acciones">Imprimir</th>
         </tr>
       </thead>
       <tbody>
         @for (personal of filaFiltrada; track personal.id_personal) {
           <tr>
-            @if (esModoMaestros()) {
-              <td>{{ personal.clave }}</td>
-              <td>{{ personal.num_empleado }}</td>
-              <td>{{ personal.nombre }}</td>
-              <td>
-                <div class="acciones-fila">
-                  <button type="button" class="btn-icono" title="Ver credencial" [attr.aria-label]="'Ver credencial de ' + personal.nombre" (click)="verCredencial(personal)">
-                    <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
-                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
-                      <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                  </button>
-                </div>
-              </td>
-            } @else {
             <td>{{ personal.clave }}</td>
             <td>{{ personal.nombre }}</td>
             <td>{{ personal.puesto }}</td>
             <td>
-              <div class="acciones-fila">
-                <button type="button" class="btn-icono" title="Ver credencial" aria-label="Ver credencial" (click)="verCredencial(personal)">
+              <div class="botones-fila">
+                <button
+                  type="button"
+                  class="btn-icono"
+                  title="Ver credencial"
+                  [attr.aria-label]="'Ver credencial de ' + personal.nombre"
+                  (click)="verCredencial(personal)">
                   <svg viewBox="0 0 24 24" class="icono" aria-hidden="true">
                     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
                     <circle cx="12" cy="12" r="3"/>
@@ -83,17 +69,16 @@
                 </button>
               </div>
             </td>
-            }
           </tr>
         } @empty {
           <tr>
             <td colspan="4" class="vacio">
               @if (cargando()) {
-                Cargando {{ esModoMaestros() ? 'maestros' : 'personal' }}...
-              } @else if (personalDelModo().length === 0) {
-                Aún no hay registros de {{ esModoMaestros() ? 'maestros' : 'personal' }}.
+                Cargando personal...
+              } @else if (personalLista().length === 0) {
+                Aún no hay registros de personal.
               } @else {
-                No hay {{ esModoMaestros() ? 'maestros' : 'personal' }} que coincida con los filtros seleccionados.
+                No hay personal que coincida con la búsqueda.
               }
             </td>
           </tr>
@@ -101,140 +86,4 @@
       </tbody>
     </table>
   </section>
-
-  @if (modalAbierto) {
-    <div class="modal-overlay" (click)="cerrarModal()">
-      <section class="modal-personal" role="dialog" aria-modal="true" aria-labelledby="modal-personal-titulo"
-               (click)="$event.stopPropagation()">
-        <header class="modal-cabecera">
-          <span class="modal-icono" aria-hidden="true">✦</span>
-          <div>
-            <h2 id="modal-personal-titulo">
-              {{ editandoId === null
-                ? (esModoMaestros() ? 'Crear maestro' : 'Crear personal')
-                : (esModoMaestros() ? 'Editar maestro' : 'Editar personal') }}
-            </h2>
-            <p>Información general, rol institucional y adscripción.</p>
-          </div>
-          <button type="button" class="btn-cerrar" aria-label="Cerrar" [disabled]="guardando()" (click)="cerrarModal()">×</button>
-        </header>
-
-        <form class="form-personal" (ngSubmit)="guardar()">
-          <label>
-            <span>Clave</span>
-            <input name="clave" [(ngModel)]="personalForm.clave" maxlength="30" placeholder="Ej. PF0324" required>
-          </label>
-          <label>
-            <span>Número de empleado</span>
-            <input name="num_empleado" [(ngModel)]="personalForm.num_empleado" maxlength="30" placeholder="Ej. 041344" required>
-          </label>
-          <label class="campo-completo">
-            <span>Nombre completo</span>
-            <input name="nombre" [(ngModel)]="personalForm.nombre" maxlength="150" placeholder="Nombre y apellidos" required>
-          </label>
-          <label>
-            <span>Cédula fiscal (RFC)</span>
-            <input name="cedula_fiscal" [(ngModel)]="personalForm.cedula_fiscal" maxlength="20" placeholder="Ej. RIPR710801QZ8" required>
-          </label>
-          @if (!esModoMaestros()) {
-            <label>
-              <span>Tipo de personal</span>
-              <select name="tipo_personal" [(ngModel)]="personalForm.tipo_personal">
-                @for (tipo of tiposPersonal(); track tipo) {
-                  <option [value]="tipo">{{ tipo }}</option>
-                }
-              </select>
-            </label>
-          }
-
-          <div class="campo-completo campo-puesto">
-            <span class="etiqueta-campo">Puesto específico</span>
-
-            @if (!creandoPuesto) {
-              <div class="puesto-selector">
-                <select name="puesto" [(ngModel)]="personalForm.puesto" required>
-                  <option value="" disabled>Selecciona un puesto</option>
-                  @for (puesto of puestosOpciones(); track puesto) {
-                    <option [value]="puesto">{{ puesto }}</option>
-                  }
-                </select>
-                <button type="button" class="btn-nuevo-puesto" (click)="abrirNuevoPuesto()">+ Nuevo puesto</button>
-              </div>
-            } @else {
-              <div class="puesto-nuevo-box">
-                <input
-                  type="text"
-                  name="nuevoPuesto"
-                  [(ngModel)]="nuevoPuesto"
-                  maxlength="150"
-                  placeholder="Escribe el nombre del nuevo puesto..."
-                  (keydown.enter)="$event.preventDefault(); confirmarNuevoPuesto()">
-                <button type="button" class="btn-agregar-puesto" [disabled]="!nuevoPuesto.trim()" (click)="confirmarNuevoPuesto()">
-                  Agregar
-                </button>
-                <button type="button" class="btn-cancelar-puesto" (click)="cancelarNuevoPuesto()">
-                  Cancelar
-                </button>
-              </div>
-            }
-          </div>
-
-          <label class="campo-completo">
-            <span>Especialidad</span>
-            <input name="especialidad" [(ngModel)]="personalForm.especialidad" maxlength="150" placeholder="Área o especialidad" required>
-          </label>
-          <label class="campo-completo">
-            <span>Departamento</span>
-            <input name="departamento" [(ngModel)]="personalForm.departamento" maxlength="120" placeholder="Departamento" required>
-          </label>
-          <label>
-            <span>Sede</span>
-            <input name="sede" [(ngModel)]="personalForm.sede" maxlength="100" placeholder="Ej. Xalapa" required>
-          </label>
-          <label>
-            <span>Teléfono de emergencia</span>
-            <input name="telefono_emergencia" [(ngModel)]="personalForm.telefono_emergencia" maxlength="30" type="tel" required>
-          </label>
-
-          <div class="campo-completo foto-campo">
-            <label for="foto-personal">Fotografía</label>
-            <div class="foto-selector">
-              <div class="foto-preview">
-                @if (fotoPreview()) {
-                  <img [src]="fotoPreview()" alt="Vista previa de la fotografía">
-                } @else {
-                  <span aria-hidden="true">＋</span>
-                }
-              </div>
-              <div class="foto-detalle">
-                <strong>{{ personalForm.fotografia === 'sin_foto.jpg' ? 'Sin fotografía seleccionada' : personalForm.fotografia }}</strong>
-                <small>Se guardará solo el nombre del archivo (máximo 50 caracteres).</small>
-              </div>
-              <label class="btn-seleccionar-foto" for="foto-personal">Seleccionar foto</label>
-              <input id="foto-personal" class="input-archivo" type="file" accept="image/*" (change)="seleccionarFoto($event)">
-              @if (personalForm.fotografia !== 'sin_foto.jpg') {
-                <button type="button" class="btn-quitar-foto" (click)="quitarFoto()">Quitar</button>
-              }
-            </div>
-          </div>
-
-          <label class="check-activo campo-completo">
-            <input name="activo" type="checkbox" [(ngModel)]="personalForm.activo">
-            Personal activo
-          </label>
-
-          @if (formularioError()) {
-            <p class="mensaje error campo-completo" role="alert">{{ formularioError() }}</p>
-          }
-
-          <footer class="modal-acciones campo-completo">
-            <button type="button" class="btn-secundario" [disabled]="guardando()" (click)="cerrarModal()">Cancelar</button>
-            <button type="submit" class="btn-principal" [disabled]="!puedeGuardar">
-              {{ guardando() ? 'Guardando...' : (editandoId === null ? 'Guardar personal' : 'Guardar cambios') }}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
-  }
 </main>

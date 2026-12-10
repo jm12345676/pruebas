@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Personal } from '../../models/personal.model';
-import { PersonalService } from '../../services/personal.service';
+import { Maestro } from '../../models/maestro.model';
+import { MaestroService } from '../../services/maestro.servicce';
 
 interface FormatoCredencial {
   id: string;
@@ -25,7 +25,7 @@ export interface VigenciasDocente {
   styleUrl: './credencial-maestro.css'
 })
 export class CredencialMaestro implements OnInit, OnDestroy {
-  private readonly personalService = inject(PersonalService);
+  private readonly maestroService = inject(MaestroService);
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
 
@@ -34,7 +34,7 @@ export class CredencialMaestro implements OnInit, OnDestroy {
 
   readonly cargando = signal<boolean>(false);
   readonly error = signal<string | null>(null);
-  readonly maestro = signal<Personal | null>(null);
+  readonly maestro = signal<Maestro | null>(null);
   readonly datosCredencial = this.maestro;
   readonly fotoPreview = signal<string>('');
 
@@ -82,8 +82,8 @@ export class CredencialMaestro implements OnInit, OnDestroy {
     if (!m) return 'MECA-PF0000';
     if (m.clave) return String(m.clave).trim().toUpperCase();
 
-    const idPad = String(m.id_personal ?? 0).padStart(3, '0');
-    const emp = m.num_empleado || `EMP${String(m.id_personal ?? 0).padStart(5, '0')}`;
+    const idPad = String(m.id_maestro ?? 0).padStart(3, '0');
+    const emp = m.num_empleado || `EMP${String(m.id_maestro ?? 0).padStart(5, '0')}`;
     return `DOC-2026-${idPad}-${emp}`;
   });
 
@@ -132,16 +132,57 @@ export class CredencialMaestro implements OnInit, OnDestroy {
     this.cargando.set(true);
     this.error.set(null);
 
-    this.personalService.getById(id).subscribe({
-      next: (persona) => {
-        this.maestro.set(persona);
+    this.maestroService.getById(id).subscribe({
+      next: (respuesta: unknown) => {
+        const docente = this.normalizarMaestro(respuesta, id);
+        if (!docente) {
+          this.error.set('No se encontró la información del maestro.');
+          this.cargando.set(false);
+          return;
+        }
+        this.maestro.set(docente);
         this.cargando.set(false);
       },
-      error: () => {
-        this.error.set('No se pudo cargar la información del maestro desde el servidor.');
+      error: (err: unknown) => {
+        this.error.set(
+          err instanceof Error
+            ? err.message
+            : 'No se pudo cargar la información del maestro desde el servidor.'
+        );
         this.cargando.set(false);
       }
     });
+  }
+
+  private normalizarMaestro(respuesta: unknown, idFallback: number): Maestro | null {
+    if (!respuesta || typeof respuesta !== 'object') return null;
+
+    const cuerpo = respuesta as Record<string, unknown>;
+    const crudo = Array.isArray(respuesta)
+      ? (respuesta[0] as Record<string, unknown> | undefined)
+      : cuerpo['data'] && typeof cuerpo['data'] === 'object' && !Array.isArray(cuerpo['data'])
+        ? (cuerpo['data'] as Record<string, unknown>)
+        : cuerpo['maestro'] && typeof cuerpo['maestro'] === 'object' && !Array.isArray(cuerpo['maestro'])
+          ? (cuerpo['maestro'] as Record<string, unknown>)
+          : cuerpo;
+
+    if (!crudo) return null;
+
+    return {
+      id_maestro: Number(crudo['id_maestro'] ?? crudo['id'] ?? idFallback),
+      clave: String(crudo['clave'] ?? crudo['clave_maestro'] ?? crudo['matricula'] ?? ''),
+      num_empleado: String(crudo['num_empleado'] ?? crudo['numero_empleado'] ?? crudo['no_empleado'] ?? ''),
+      nombre: String(crudo['nombre'] ?? crudo['nombre_completo'] ?? ''),
+      cedula_fiscal: String(crudo['cedula_fiscal'] ?? crudo['rfc'] ?? ''),
+      puesto: String(crudo['puesto'] ?? crudo['categoria'] ?? crudo['especialidad'] ?? 'Docente'),
+      especialidad: String(crudo['especialidad'] ?? ''),
+      departamento: String(crudo['departamento'] ?? crudo['academia'] ?? ''),
+      sede: String(crudo['sede'] ?? ''),
+      nivel: String(crudo['nivel'] ?? 'N/A'),
+      fotografia: String(crudo['fotografia'] ?? 'sin_foto.jpg'),
+      telefono_emergencia: String(crudo['telefono_emergencia'] ?? crudo['telefono'] ?? ''),
+      activo: crudo['activo'] === undefined ? true : Boolean(crudo['activo'])
+    };
   }
 
   private generarCode128DataUrl(texto: string): string {
