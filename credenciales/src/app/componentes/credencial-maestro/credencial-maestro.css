@@ -471,6 +471,7 @@
   color: #0f172a;
   white-space: nowrap;
 }
+
 /* ==================== REVERSO VERTICAL EN MODO QR ==================== */
 .credencial-card:not(.card-horizontal) .capa-datos-reverso.reverso-qr,
 .credencial-card:not(.card-horizontal) .capa-datos-reverso:has(.modo-qr) {
@@ -484,15 +485,15 @@
 }
 
 .credencial-card:not(.card-horizontal) .contenedor-codigo-barras.modo-qr {
-  width: 84px;
-  height: 84px;
+  width: 74px;
+  height: 74px;
   justify-content: center;
-  margin: 0 auto;
+  margin: 6px auto;
 }
 
 .credencial-card:not(.card-horizontal) .img-qr-credencial {
-  width: 84px;
-  height: 84px;
+  width: 74px;
+  height: 74px;
   object-fit: contain;
   display: block;
   image-rendering: pixelated;
@@ -504,10 +505,10 @@
 .credencial-card.card-horizontal .capa-datos-reverso:has(.modo-qr) {
   display: grid !important;
   grid-template-columns: 106px minmax(0, 1fr) !important;
-  grid-template-rows: auto minmax(0, 1fr) auto !important;
+  grid-template-rows: auto 1fr auto !important;
   column-gap: 12px !important;
-  row-gap: 3px !important;
-  padding: 8px 13px !important;
+  row-gap: 2px !important;
+  padding: 7px 13px !important;
   box-sizing: border-box !important;
 }
 
@@ -556,8 +557,8 @@
   position: relative !important;
   z-index: 2 !important;
   font-size: 0.59rem !important;
-  line-height: 1.18 !important;
-  margin: 0 0 1px !important;
+  line-height: 1.16 !important;
+  margin: 0 0 4px !important;
 }
 
 .credencial-card.card-horizontal .bloque-firma {
@@ -569,20 +570,21 @@
   width: 100% !important;
 }
 
-/* Firma más grande solo en el reverso horizontal */
+/* Firma grande solo en el reverso horizontal */
 .credencial-card.card-horizontal .img-firma-autoridad {
   width: auto !important;
-  height: 99px !important;
-  max-width: 550px !important;
-  margin: -6px 0 -4px !important;
+  height: 95px !important;
+  max-width: 320px !important;
+  margin: -8px 0 !important;
   object-fit: contain !important;
   mix-blend-mode: multiply !important;
+  gap : 1 !important;
 }
 
 .credencial-card.card-horizontal .autoridad-nombre {
   position: relative !important;
   z-index: 2 !important;
-  margin-top: 0 !important;
+  margin-top: 3px !important;
   font-size: 0.85rem !important;
   font-weight: 800 !important;
   line-height: 1.12 !important;
@@ -607,14 +609,17 @@
   align-self: center !important;
   justify-self: center !important;
   width: 84% !important;
-  height: 70px !important;
-  margin: 1px auto !important;
-
+  height: 56px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
 }
 
 .credencial-card.card-horizontal .img-codigo-barras {
   width: 100% !important;
-  height: 70px !important;
+  height: 56px !important;
   object-fit: fill !important;
 }
 
@@ -634,18 +639,19 @@
   grid-row: 2 !important;
   align-self: center !important;
   justify-self: center !important;
-  width: 74px !important;
-  height: 100px !important;
-  max-height: 114px !important;
+  justify-content: center !important;
+  width: 76px !important;
+  height: 76px !important;
+  max-height: 76px !important;
   margin: 0 auto !important;
   padding: 0 !important;
 }
 
 .credencial-card.card-horizontal .img-qr-credencial {
-  width: 100px !important;
-  height: 100px !important;
-  max-width: 100px !important;
-  max-height: 100px !important;
+  width: 76px !important;
+  height: 76px !important;
+  max-width: 76px !important;
+  max-height: 76px !important;
   object-fit: contain !important;
   image-rendering: pixelated;
 }
@@ -655,8 +661,8 @@
   grid-row: 3 !important;
   width: 100% !important;
   text-align: center !important;
-  line-height: 1.16 !important;
-  padding-top: 1px !important;
+  line-height: 1.15 !important;
+  padding-top: 0 !important;
 }
 
 .credencial-card.card-horizontal .emergencia-linea {
