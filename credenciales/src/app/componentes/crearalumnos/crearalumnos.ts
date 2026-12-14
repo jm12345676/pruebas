@@ -23,6 +23,14 @@ export class CrearAlumno implements OnInit {
       this.cdr.detectChanges();
     }
   }
+
+  limpiarTelefono(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const soloDigitos = input.value.replace(/\D/g, '').slice(0, 10);
+    input.value = soloDigitos;
+    this.nuevo.numero_emergencia = soloDigitos;
+  }
+
   private static readonly MESES_ABREVIADOS: Record<string, string> = {
     '01': 'ENE',
     '02': 'FEB',
@@ -97,7 +105,8 @@ export class CrearAlumno implements OnInit {
     const nombre = this.nuevo.nombre.trim();
     const apellidoPaterno = this.nuevo.apellido_paterno.trim();
     const matricula = this.nuevo.matricula.trim();
-    const numeroEmergencia = this.nuevo.numero_emergencia.trim();
+    const numeroEmergencia = this.nuevo.numero_emergencia.replace(/\D/g, '').slice(0, 10);
+
     if (
       !nombre ||
       !apellidoPaterno ||
@@ -107,6 +116,12 @@ export class CrearAlumno implements OnInit {
       !Number.isFinite(idNivel) || idNivel <= 0
     ) {
       this.error = 'Completa los campos obligatorios.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (!/^\d{10}$/.test(numeroEmergencia)) {
+      this.error = 'El teléfono de emergencia debe tener exactamente 10 dígitos.';
       this.cdr.detectChanges();
       return;
     }

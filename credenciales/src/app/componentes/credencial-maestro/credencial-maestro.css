@@ -1159,3 +1159,19 @@
 .credencial-card.card-horizontal .info-emergencia {
   line-height: 1.14;
 }
+
+.lienzo-credencial {
+  position: relative;
+  overflow: hidden;
+  border: none;
+}
+
+.img-fondo-plantilla {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: calc(100% + 2px);
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

@@ -59,7 +59,15 @@
           </div>
           <div class="campo">
             <label for="telefono">Teléfono de emergencia</label>
-            <input id="telefono" type="tel" placeholder="10 dígitos" [(ngModel)]="nuevo.numero_emergencia">
+            <input
+              id="telefono"
+              type="tel"
+              inputmode="numeric"
+              pattern="[0-9]{10}"
+              maxlength="10"
+              placeholder="10 dígitos"
+              [ngModel]="nuevo.numero_emergencia"
+              (input)="limpiarTelefono($event)">
           </div>
         </div>
       </section>
