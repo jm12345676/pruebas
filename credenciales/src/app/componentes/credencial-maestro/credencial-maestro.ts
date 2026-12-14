@@ -324,6 +324,10 @@ export class CredencialMaestro implements OnInit, OnDestroy {
     });
   }
 
+  formatearPeriodoCelda(periodo: string): string {
+    return (periodo || '').replace(/\s*-\s*/, '\n');
+  }
+
   private generarVigenciasPorAnio(anio: number): VigenciasDocente {
     const sig = anio + 1;
     return {

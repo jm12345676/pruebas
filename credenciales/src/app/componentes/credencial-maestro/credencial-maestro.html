@@ -61,7 +61,7 @@
                   <div class="grupo-nivel">
                     <div class="celdas-periodos">
                       @for (periodo of vigencias().bachillerato; track $index) {
-                        <div class="celda-periodo">{{ periodo }}</div>
+                        <div class="celda-periodo">{{ formatearPeriodoCelda(periodo) }}</div>
                       }
                     </div>
                     <span class="etiqueta-nivel-vertical">BACHILLERATO</span>
@@ -70,7 +70,7 @@
                   <div class="grupo-nivel">
                     <div class="celdas-periodos">
                       @for (periodo of vigencias().licenciatura; track $index) {
-                        <div class="celda-periodo">{{ periodo }}</div>
+                        <div class="celda-periodo">{{ formatearPeriodoCelda(periodo) }}</div>
                       }
                     </div>
                     <span class="etiqueta-nivel-vertical">LICENCIATURA</span>
@@ -79,7 +79,7 @@
                   <div class="grupo-nivel">
                     <div class="celdas-periodos">
                       @for (periodo of vigencias().posgrado; track $index) {
-                        <div class="celda-periodo">{{ periodo }}</div>
+                        <div class="celda-periodo">{{ formatearPeriodoCelda(periodo) }}</div>
                       }
                     </div>
                     <span class="etiqueta-nivel-vertical">POSGRADO</span>
@@ -88,10 +88,8 @@
 
                 <div class="columna-acreditacion-firma">
                   <p class="texto-acreditacion">
-                    Esta credencial lo acredita como Profesor<br>
-                    de Servicios<br>
-                    Profesionales Educativos del<br>
-                    Bachillerato y la Universidad IVES
+                    Esta credencial lo acredita como Prestador de Servicios<br>
+                    Profesionales Educativos del Bachillerato y la Universidad IVES
                   </p>
 
                   <div class="bloque-firma">
@@ -103,7 +101,7 @@
                       (error)="onErrorFirma($event)">
                     <div class="autoridad-nombre">Dr. Andoni Luna Gómez</div>
                     <div class="autoridad-cargo">
-                      Vicerrector de Administración y<br>Finanzas
+                      Vicerrector de Administración y <br>Finanzas
                     </div>
                   </div>
                 </div>
@@ -139,7 +137,7 @@
                     <strong class="emergencia-tel">{{ docente.telefono_emergencia }}</strong>
                   </p>
                   <p class="direccion-txt">
-                    Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver. Tel. (228)<br>812.34.56
+                    Azueta No. 34 Zona Centro C.P. 91000 Xalapa, Ver. Tel. (228) <br>812.34.56
                   </p>
                   <div class="fila-web-correo">
                     <span class="contacto-txt">www.ives.edu.mx</span>
