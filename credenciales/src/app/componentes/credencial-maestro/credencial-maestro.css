@@ -522,11 +522,13 @@
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
+  height: 90px !important;
+  max-width: 245px !important;
 }
 
 .credencial-card.card-horizontal .img-firma-autoridad {
   width: auto !important;
-  height: 78px !important;
+  height: 90px !important;
   max-width: 245px !important;
   object-fit: contain !important;
   transform: scale(1.18);
@@ -1121,13 +1123,13 @@
   overflow: visible;
 }
 
-.credencial-card.card-horizontal .img-firma-autoridad {
+.credencial-card.card-horizontal .bloque-firma.img-firma-autoridad {
   position: relative;
   z-index: 1;
   width: auto;
-  height: 100px;          /* ← ALTO de la firma (súbelo o bájalo aquí) */
-  max-width: 200px;      /* ← ANCHO máximo de la firma */
-  margin: 10px 0 10px;   /* ← MÁRGENES: [arriba] [izquierda/derecha] [abajo] */
+  height: 1200px;          /* ← ALTO de la firma (súbelo o bájalo aquí) */
+  max-width: 3060px;      /* ← ANCHO máximo de la firma */
+  margin: 1px 0 1px;   /* ← MÁRGENES: [arriba] [izquierda/derecha] [abajo] */
   object-fit: contain;
   mix-blend-mode: multiply;
 }
